@@ -1,0 +1,36 @@
+---
+// Single-page sections: About, Writing, Bookshelf (the last only once books.yaml has entries).
+import type { GetStaticPaths } from 'astro';
+import { getCollection } from 'astro:content';
+import Cave from '../layouts/Cave.astro';
+import Prose from '../components/chambers/Prose.astro';
+import Writing from '../components/chambers/Writing.astro';
+import Bookshelf from '../components/chambers/Bookshelf.astro';
+import { getSections, type Section } from '../data/site';
+
+export const getStaticPaths = (async () =>
+  (await getSections())
+    .filter((s) => ['about', 'writing', 'bookshelf'].includes(s.slug))
+    .map((section) => ({ params: { section: section.slug }, props: { section } }))) satisfies GetStaticPaths;
+
+const { section } = Astro.props as { section: Section };
+const achievements = section.slug === 'about'
+  ? (await getCollection('highlights')).filter((h) => h.data.kind === 'achievement')
+  : [];
+---
+
+<Cave title={section.label} description={section.description} level={2} section={section.slug} heading={section.label}>
+  {section.slug === 'about' && (
+    <>
+      <Prose id="about" />
+      {achievements.length > 0 && (
+        <>
+          <h2>A few things I'm proud of</h2>
+          <ul>{achievements.map(({ data }) => <li>{data.text}</li>)}</ul>
+        </>
+      )}
+    </>
+  )}
+  {section.slug === 'writing' && <Writing />}
+  {section.slug === 'bookshelf' && <Bookshelf />}
+</Cave>

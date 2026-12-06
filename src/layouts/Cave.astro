@@ -1,40 +1,41 @@
 ---
-// The whole desktop: background scene, icon rails, "go outside", and the one panel this page fills.
-import { ClientRouter } from 'astro:transitions';
-import { getImage, Image } from 'astro:assets';
-import Glyph from '../components/Glyph.astro';
-import Interior from '../components/Interior.astro';
-import { getChambers, site, type Chamber } from '../data/site';
+// Every page renders the same shell: the text column, the cave, and (except on `/`) one panel in its
+// final state. The client engine (src/scripts/engine.ts) fetches other pages and animates between them,
+// so a deep link like /work/aftershoot works with or without JavaScript.
+import { getImage } from 'astro:assets';
+import { getSections, site } from '../data/site';
 import poster from '../assets/cave-poster.jpg';
-import hands from '../assets/hands.png';
-// The wipes read their clip shapes from the hackpack's custom properties.
-import 'transition-style/transition.hackpack.min.css';
-import 'transition-style/transition.wipes.min.css';
+import '@fontsource/newsreader/400.css';
+import '@fontsource/newsreader/500.css';
+import '@fontsource/newsreader/400-italic.css';
+import '@fontsource-variable/inter';
 import '../styles/global.css';
 
 interface Props {
   title?: string;
   description?: string;
-  /** The chamber this page belongs to; omitted on the landing page. */
-  chamber?: Chamber;
-  /** Overrides the chamber title in the panel header (e.g. a project name). */
+  /** 0 = nothing open (`/`), 2 = section column, 3 = full case study. */
+  level?: 0 | 2 | 3;
+  /** Top-level section slug, used to highlight the column link. */
+  section?: string;
   heading?: string;
+  /** Where Esc, × and the active column link lead. */
+  parent?: string;
   back?: { href: string; label: string };
 }
 
-const { chamber, heading, back } = Astro.props;
-const inside = Boolean(chamber) || Astro.url.pathname !== '/';
+const { level = 0, section = '', heading, parent = '/', back } = Astro.props;
 const pageTitle = Astro.props.title ? `${Astro.props.title} · ${site.name}` : site.name;
 const description = Astro.props.description ?? site.description;
-
-const chambers = await getChambers();
-const current = Astro.url.pathname.split('/')[1];
-const posterWide = await getImage({ src: poster, width: 1920, format: 'webp', quality: 70 });
-const posterNarrow = await getImage({ src: poster, width: 960, format: 'webp', quality: 70 });
+const sections = await getSections();
+const posterImg = await getImage({ src: poster, width: 1280, format: 'webp', quality: 72 });
 const ogImage = new URL('/og.jpg', Astro.site);
+// Assembled in the browser so the address never appears whole in the HTML.
+const [user, domain] = site.email.split('@');
+const rev = (s: string) => [...s].reverse().join('');
 ---
 
-<html lang="en" data-inside={inside ? '' : undefined} transition:animate="none">
+<html lang="en" data-level={level}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,101 +44,93 @@ const ogImage = new URL('/og.jpg', Astro.site);
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#2a221c" />
-    <!-- The palette is fixed: keep dark-mode extensions from recolouring it. -->
-    <meta name="color-scheme" content="light" />
-    <meta name="darkreader-lock" />
+    <meta name="theme-color" content="#0f0d0b" />
+    <meta name="color-scheme" content="dark" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" as="image" href={posterWide.src} media="(min-width: 768px)" />
-    <link rel="preload" as="image" href={posterNarrow.src} media="(max-width: 767px)" />
+    <link rel="preload" as="image" href={posterImg.src} />
     <script is:inline>
-      // The loading screen plays once per browser session.
-      try {
-        if (sessionStorage.getItem('cave:visited')) document.documentElement.classList.add('no-loader');
-      } catch {}
+      // Snap the layout to the 40px grid before first paint. Mirrors `geometry()` in src/scripts/grid.ts.
+      (function () {
+        var c = 40, w = innerWidth, h = innerHeight, cols = Math.floor(w / c), rows = Math.floor(h / c);
+        var s = document.documentElement.style;
+        s.setProperty('--ox', (w - cols * c) / 2 + 'px');
+        s.setProperty('--oy', (h - rows * c) / 2 + 'px');
+        s.setProperty('--cols', cols);
+        s.setProperty('--rows', rows);
+        s.setProperty('--l2', Math.max(6, Math.min(12, cols - 13)));
+      })();
     </script>
-    <ClientRouter />
   </head>
   <body>
-    <div id="loader" role="status" aria-live="polite">
-      <Image src={hands} alt="" width={340} height={340} densities={[1, 2]} loading="eager" class="loader-hands" />
-      <span class="loader-label">Loading...</span>
-    </div>
+    <video
+      id="cave"
+      muted
+      loop
+      playsinline
+      preload="metadata"
+      poster={posterImg.src}
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <source src="/media/cave.mp4" type="video/mp4" />
+    </video>
+    <canvas id="field" aria-hidden="true"></canvas>
 
-    <!-- The entrance persists across navigations; `zoom-deep` is the "walked in" state. -->
-    <div id="scene" class:list={{ 'zoom-deep': inside }} transition:persist="scene" aria-hidden="true">
-      <img
-        class="scene-still"
-        src={posterWide.src}
-        srcset={`${posterNarrow.src} 960w, ${posterWide.src} 1920w`}
-        sizes="100vw"
-        alt=""
-      />
-      <video
-        class="scene-video"
-        muted
-        loop
-        playsinline
-        preload="none"
-        poster={posterWide.src}
-        data-webm="/media/cave.webm"
-        data-mp4="/media/cave.mp4"
-      ></video>
-    </div>
+    <aside id="column">
+      <header>
+        <a class="name" href="/">{site.name}</a>
+        <p class="bio">{site.bio}</p>
+      </header>
+      <nav aria-label="Sections">
+        <ul>
+          {sections.map((s) => (
+            <li>
+              <a href={`/${s.slug}`} data-section={s.slug} aria-current={s.slug === section ? 'page' : undefined}>
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <ul class="elsewhere">
+        {site.links.map((l) => (
+          <li><a href={l.url} rel="me">{l.label} ↗</a></li>
+        ))}
+        <li>
+          <a class="email" href="/about" data-u={rev(user)} data-d={rev(domain)}>Email</a>
+        </li>
+        <li><a href={site.resume}>Resume ↗</a></li>
+      </ul>
+    </aside>
 
-    {inside && <Interior slug={chamber?.slug} />}
-
-    <div id="torch" transition:persist="torch" aria-hidden="true"></div>
-
-    <a id="outside" href="/" aria-label="Go outside (back to the entrance)">
-      <Glyph name="exit" size={20} />
-      <span>go outside</span>
+    <a id="welcome" href="/about">
+      <span class="l1">{site.welcome[0]}</span>
+      <span class="l2">{site.welcome[1]} <span aria-hidden="true">→</span></span>
     </a>
 
-    <main id="stage">
-      <section
-        class:list={['panel', inside ? 'panel--chamber' : 'panel--welcome']}
-        aria-labelledby="panel-title"
-      >
-        {inside ? (
+    <main id="panel" data-level={level} data-section={section} data-parent={parent} aria-labelledby="panel-title">
+      <div class="panel-inner">
+        {level > 0 && (
           <>
             <header class="panel-head">
               {back && <a class="panel-back" href={back.href}>← {back.label}</a>}
-              <h1 id="panel-title" tabindex="-1">{heading ?? chamber?.title}</h1>
-              <a class="panel-close" href="/" aria-label="Close and go outside">×</a>
+              <h1 id="panel-title" tabindex="-1">{heading}</h1>
+              <a class="panel-close" href={parent} aria-label="Close">×</a>
             </header>
             <div class="panel-body">
               <slot />
             </div>
-            {chamber && <Glyph name={chamber.glyph} size={220} class="panel-painting" />}
           </>
-        ) : (
-          <slot />
         )}
-      </section>
+      </div>
     </main>
 
-    {(['left', 'right'] as const).map((side) => (
-      <nav class:list={['rail', `rail--${side}`]} aria-label={side === 'left' ? 'Chambers' : 'More chambers'}>
-        {chambers
-          .filter((c) => c.side === side)
-          .map((c) => (
-            <a class="icon" href={`/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>
-              <span class="icon-tile">
-                <Glyph name={c.glyph} size={34} />
-              </span>
-              <span class="icon-label">{c.label}</span>
-            </a>
-          ))}
-      </nav>
-    ))}
-
     <script>
-      import '../scripts/cave';
+      import '../scripts/engine';
     </script>
   </body>
 </html>

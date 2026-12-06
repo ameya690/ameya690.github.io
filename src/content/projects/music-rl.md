@@ -7,6 +7,7 @@ tags: [Reinforcement learning, Music, Python]
 links:
   repo: https://github.com/ameya690/music-rl
 order: 5
+hidden: true
 ---
 
 *TODO: write this up. The repository has no README yet, so there was nothing to draft from.*

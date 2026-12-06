@@ -1,65 +1,73 @@
-# The Cave — design
+# The Cave: design
 
-A personal site as a corner of the internet: a cave entrance at golden hour with a desktop of glassy
-icons. Each icon opens a "chamber" (a section). Simple, readable content in the spirit of
-patrickcollison.com, with a bit of atmosphere.
+A simple, direct portfolio in the spirit of shreygups.com: a text column on the left, a looping cave
+illustration on a 40px grid to its right, and panels that form out of flipping grid cells.
 
 ## Stack
 
-- Astro (static output). Markdown for prose, YAML for lists. No CMS, analytics or live widgets.
+- Astro, static output. Markdown for prose, YAML for lists. No framework on the client: two small scripts.
 - Hosting: not decided yet. Set `site` in `astro.config.mjs` once a domain exists (sitemap, canonical and Open Graph URLs use it).
 
-## Landing (`/`)
+## Layout (desktop, ≥ 900px)
 
-- Background: `public/media/cave.webm` (AV1, ~3 MB) and `cave.mp4` (H.264 fallback). Both are 1080p re-encodes of
-  `media-src/man cave-video.mp4`, with a 1 s crossfade so the 9 s loop is seamless. The poster frame is `src/assets/cave-poster.jpg`.
-- Phones and `prefers-reduced-motion` get the still poster frame only.
-- Icons: frosted-glass tiles with cave glyphs (`src/components/Glyph.astro`). Left: About, Work, Projects, Contact.
-  Right: Bookshelf, Recommendations, Interests, Campfire.
-- The small glass welcome panel sits center-left, leaving the cave mouth (about 70% / 55%) visible.
-- Torch glow follows the cursor over the desktop only, and only on devices with a fine pointer.
+- The page never scrolls. Everything snaps to a centred 40px grid with a one-cell dark frame.
+  `CELL` in `src/scripts/grid.ts` and the inline script in `src/layouts/Cave.astro` must agree.
+- **Column** (8 cells): name, one-line bio, section links, and GitHub / LinkedIn / X / Email / Resume pinned to the bottom.
+- **Cave**: the rest of the frame. A real `<video>` plays underneath a transparent canvas (`src/scripts/field.ts`) that
+  draws faint grid lines (stronger near the cursor), panel cells, and cells mid-flip.
+- **Welcome plaque**: "Welcome to my cave, fellow traveller. Know more about me →" at the bottom-left of the cave; opens About.
+  It fades out while a panel is open.
 
-## Loading screen
+## Panels
 
-- Limestone background with the two-hands watercolor (`src/assets/hands.png`) and asciify-engine's `buttonLoading`
-  "Loading..." glyph wave (`lazy: false`; ended with `destroy()`).
-- Visible for at least 0.8 s and at most 1.5 s, until the video can play, then `out:wipe:right`.
-- Plays once per browser session (`sessionStorage: cave:visited`). Without WebGL2, it shows plain text.
+- **Level 2** (`/about`, `/work`, `/projects`, `/writing`): `--l2` cells wide (12 at 1440px), against the right edge.
+- **Level 3** (`/work/<id>`, `/projects/<slug>`): grows left to meet the column. Case-study layout: facts and stack on the left, write-up on the right.
+- **Flip**: each cell is a card (front: its slice of the video; back: panel colour) turning about its vertical axis.
+  Opening is a wave from right to left (~700ms total, 250ms per cell); closing plays it backwards.
+  Going deeper or back up flips only the cells that join or leave; switching sections or sibling pages re-flips every panel cell.
+  Panel text fades in just behind the wave.
+- **Peek**: while nothing is open, hovering a column link turns the two rightmost cave columns 15°.
+- `prefers-reduced-motion`: the flip becomes a 200ms crossfade, and the video stays on its poster frame (as it also does with Save-Data).
 
 ## Navigation
 
-- Every chamber has a real URL (`/work`, `/projects/koe`, …). The icons stay put and only the panel changes. One panel at a time.
-- Visitors leave a chamber with "go outside" (top left), the panel's ×, or Esc. A direct visit to a chamber URL opens with that panel already showing.
-- Walking in: the entrance zooms 1.4× into the cave mouth (450 ms, while the page loads), then cuts to that chamber's own
-  interior background, then the panel wipes in left→right (`transition-style` `in:wipe:right`, 520 ms).
-- Walking out reverses it: the view cuts back to the entrance (still zoomed in), the entrance pulls back to 1×, and the welcome panel wipes in (`in:wipe:left`).
-- Moving between chambers cuts from one interior to the next and plays the wipe. Phones and reduced motion skip the zoom.
-- Interior art is found by file name (`src/components/Interior.astro`): `public/media/chambers/<slug>.webm|.mp4` for video
-  and `src/assets/chambers/<slug>.jpg|png|webp` for a still (used on phones, under reduced motion, and as the video poster).
-  Slugs: about, work, projects, contact, bookshelf, recommendations, interests, campfire. Project pages use `projects`.
-  Without art, a torch-lit rock placeholder shows, plus a note in dev mode naming the file to add.
-- Focus moves to the panel title on open and returns to the originating icon on close.
+- Every page is real static HTML with its panel in the final state, so deep links and no-JS work.
+  `src/scripts/engine.ts` intercepts internal links, fetches the target page, lifts out its `#panel`, and animates.
+- Back/forward, Esc (up one level), the panel's ×, and clicking the open section's link (closes it) all work.
+- Components rendered inside panels must not use scoped `<style>` blocks: a panel can be fetched into a page that never
+  loaded that component's CSS. Put styles in `src/styles/global.css`.
 
-## Chambers
+## Phones (< 900px)
 
-- Opaque pale limestone panel, 700 px wide and at most 80vh tall, scrolling inside. One faint glyph painting per chamber, with tally-mark `<hr>` dividers.
-- Fonts: Newsreader for body text, Caveat Brush in ochre for titles, the system sans for labels.
-- Data-backed chambers (Bookshelf, Recommendations, Campfire) and their icons stay hidden until their YAML file has entries.
-- Campfire: shows a random entry per visit. The procedurally generated crackle (Web Audio, no audio file) is on by default at 30%,
-  can be muted (remembered for the session), and fades out when leaving.
+- Stacked: the cave (16:9) with the welcome plaque over its bottom edge, then the column.
+- Panels open as full-screen sheets that turn in from the right edge (420ms); × closes.
 
-## Phones (< 768 px)
+## Video
 
-- The welcome panel sits above a 4-column icon grid. Chambers open as full-screen sheets with "go outside". No zoom and no torch glow.
+- Source: `media-src/cave-gemini.mp4` (1280×720, 20s; git-ignored). Output: `public/media/cave.mp4`, H.264, no audio, ~1.7 MB.
+  It's a 19s loop with a 1s crossfade at the seam. Rebuild:
+  ```sh
+  F="[0:v]trim=1:20,setpts=PTS-STARTPTS,fps=24,format=yuv420p[a];[0:v]trim=0:1,setpts=PTS-STARTPTS,fps=24,format=yuv420p[b];[a][b]xfade=transition=fade:duration=1:offset=18,format=yuv420p[v]"
+  ffmpeg -i media-src/cave-gemini.mp4 -filter_complex "$F" -map "[v]" -an -c:v libx264 -crf 31 -preset veryslow -tune grain -movflags +faststart public/media/cave.mp4
+  ffmpeg -ss 1 -i media-src/cave-gemini.mp4 -frames:v 1 -q:v 3 src/assets/cave-poster.jpg
+  ```
+
+## Palette and type
+
+- Sampled from the video: background `#0f0d0b`, surface `#16130f`, limestone text `#f1e6d2`, sun accent `#e39a4f`, ochre `#c46a2e`.
+- Newsreader for the name and headings; Inter for everything else.
 
 ## Where content lives
 
 | What | File |
 |---|---|
-| About, Interests | `src/content/pages/*.md` |
-| Projects (one per file, `/projects/<file-name>`) | `src/content/projects/*.md` |
-| Jobs | `src/data/work.yaml` |
+| About | `src/content/pages/about.md` (achievements from `highlights.yaml` are appended) |
+| Work case studies (`/work/<file-name>`) | `src/content/work/*.md` |
+| Projects (`/projects/<file-name>`; `hidden: true` leaves one out) | `src/content/projects/*.md` |
 | Publications, talks, achievements | `src/data/highlights.yaml` |
-| Books, recommendations, campfire | `src/data/{books,recs,campfire}.yaml` |
-| Name, email, social links, chamber list | `src/data/site.ts` |
+| Books (the Bookshelf section appears once this has entries) | `src/data/books.yaml` |
+| Name, bio, welcome line, links, section list | `src/data/site.ts` |
+| Resume | `public/resume.pdf` |
 | Social preview image | `public/og.jpg` (regenerate: `node scripts/make-og.mjs`) |
+
+Recommendations, Interests and Campfire content (`recs.yaml`, `interests.md`, `campfire.yaml`) is kept for a later version but not routed.

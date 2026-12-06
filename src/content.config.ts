@@ -16,6 +16,8 @@ const projects = defineCollection({
       .partial()
       .default({}),
     order: z.number().default(100),
+    /** Keep a write-up out of the Projects list (and unpublished) without deleting it. */
+    hidden: z.boolean().default(false),
   }),
 });
 
@@ -25,20 +27,22 @@ const pages = defineCollection({
   schema: z.object({ title: z.string(), description: z.string() }),
 });
 
-// List-style content lives in YAML under src/data.
+// One Markdown case study per job: /work/<file-name>.
 const work = defineCollection({
-  loader: file('src/data/work.yaml'),
+  loader: glob({ pattern: '**/*.md', base: './src/content/work' }),
   schema: z.object({
     company: z.string(),
-    title: z.string(),
+    role: z.string(),
     url: z.string().url().optional(),
     location: z.string(),
     start: z.string(),
     end: z.string(),
-    bullets: z.array(z.string()).default([]),
+    order: z.number(),
     tags: z.array(z.string()).default([]),
   }),
 });
+
+// List-style content lives in YAML under src/data.
 
 const highlights = defineCollection({
   loader: file('src/data/highlights.yaml'),

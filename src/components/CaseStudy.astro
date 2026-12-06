@@ -1,0 +1,30 @@
+---
+// Level 3 layout: key facts in a narrow column, the write-up beside it.
+interface Props {
+  lede?: string;
+  facts: { label: string; value?: string; href?: string }[];
+  tags?: string[];
+}
+const { lede, facts, tags = [] } = Astro.props;
+---
+
+<div class="case">
+  <dl class="case-facts">
+    {facts.filter((f) => f.value).map((f) => (
+      <div>
+        <dt>{f.label}</dt>
+        <dd>{f.href ? <a href={f.href}>{f.value} ↗</a> : f.value}</dd>
+      </div>
+    ))}
+    {tags.length > 0 && (
+      <div>
+        <dt>Stack</dt>
+        <dd><ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul></dd>
+      </div>
+    )}
+  </dl>
+  <div class="case-body">
+    {lede && <p class="case-lede">{lede}</p>}
+    <slot />
+  </div>
+</div>

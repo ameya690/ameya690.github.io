@@ -2,13 +2,16 @@
 import sharp from 'sharp';
 
 const text = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
-  <rect x="60" y="215" width="580" height="200" rx="22" fill="rgba(30,18,10,.45)"/>
-  <text x="96" y="300" font-family="Georgia" font-weight="bold" font-size="62" fill="#fff7ec">Ameya Panchpor</text>
-  <text x="98" y="368" font-family="Georgia" font-style="italic" font-size="34" fill="#ffd7ae">a corner of the internet</text>
+  <rect x="0" y="0" width="440" height="630" fill="#16130f"/>
+  <text x="48" y="96" font-family="Georgia" font-size="46" fill="#f1e6d2">Ameya Panchpor</text>
+  <text x="48" y="146" font-family="Helvetica, Arial" font-size="24" fill="#a3967f">Software (AI) engineer</text>
+  <text x="48" y="560" font-family="Georgia" font-style="italic" font-size="26" fill="#f1e6d2">Welcome to my cave,</text>
+  <text x="48" y="596" font-family="Georgia" font-style="italic" font-size="26" fill="#e39a4f">fellow traveller.</text>
 </svg>`);
 
-await sharp('src/assets/cave-poster.jpg')
-  .resize(1200, 630, { fit: 'cover', position: 'centre' })
-  .composite([{ input: text }])
+const cave = await sharp('src/assets/cave-poster.jpg').resize(760, 630, { fit: 'cover', position: 'centre' }).toBuffer();
+
+await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#0f0d0b' } })
+  .composite([{ input: cave, left: 440, top: 0 }, { input: text }])
   .jpeg({ quality: 82 })
   .toFile('public/og.jpg');

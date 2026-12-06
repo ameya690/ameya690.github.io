@@ -1,59 +1,25 @@
 ---
-import { getCollection } from 'astro:content';
+// Level 2: the list of jobs. Each opens its case study at /work/<id>.
+// No <style> blocks in these components: panels are fetched into other pages, so styles live in global.css.
+import { getJobs } from '../../data/site';
 
-const jobs = await getCollection('work');
-const highlights = await getCollection('highlights');
-const groups = [
-  { kind: 'publication', title: 'Publications' },
-  { kind: 'talk', title: 'Talks' },
-  { kind: 'achievement', title: 'Achievements' },
-] as const;
+const jobs = await getJobs();
+const years = (start: string, end: string) => {
+  const [a, b] = [start, end].map((d) => d.split(' ').at(-1));
+  return a === b ? a : `${a}–${b}`;
+};
 ---
 
-{jobs.map(({ data: job }) => (
-  <article class="job">
-    <h3>
-      {job.url ? <a href={job.url}>{job.company}</a> : job.company}
-    </h3>
-    <p class="meta">{job.title} · {job.start} – {job.end} · {job.location}</p>
-    <ul>{job.bullets.map((b) => <li>{b}</li>)}</ul>
-    {job.tags.length > 0 && <ul class="tags">{job.tags.map((t) => <li>{t}</li>)}</ul>}
-  </article>
-))}
-
-<hr />
-
-{groups.map(({ kind, title }) => {
-  const items = highlights.filter((h) => h.data.kind === kind);
-  return (
-    items.length > 0 && (
-      <section>
-        <h2>{title}</h2>
-        <ul>
-          {items.map(({ data }) => (
-            <li>
-              {data.kind === 'publication' ? <em>{data.text}</em> : data.text}
-              {data.venue && <span class="muted"> · {data.venue}</span>}
-              {data.year && <span class="muted"> · {data.year}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  );
-})}
-
-<style>
-  .job {
-    margin-bottom: 1.8em;
-  }
-  .job ul:not(.tags) {
-    margin: 0.5em 0 0.6em;
-  }
-  .job li + li {
-    margin-top: 0.25em;
-  }
-  section h2:first-child {
-    margin-top: 0.4em;
-  }
-</style>
+<ul class="entries">
+  {jobs.map(({ id, data }) => (
+    <li>
+      <a href={`/work/${id}`}>
+        <span class="entry-title">
+          {data.company}
+          <span class="meta">{years(data.start, data.end)}</span>
+        </span>
+        <p>{data.role}</p>
+      </a>
+    </li>
+  ))}
+</ul>

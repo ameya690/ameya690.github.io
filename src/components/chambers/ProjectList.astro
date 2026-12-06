@@ -1,19 +1,21 @@
 ---
-import { getCollection } from 'astro:content';
-import { site } from '../../data/site';
+// Level 2: the hand-picked projects (set `hidden: true` in a project's front matter to leave it out).
+import { getProjects, site } from '../../data/site';
 
-const projects = (await getCollection('projects')).sort(
-  (a, b) => a.data.order - b.data.order || b.data.year - a.data.year,
-);
+const projects = await getProjects();
 const github = site.links.find((l) => l.label === 'GitHub');
 ---
 
-<ul class="projects">
+<ul class="entries">
   {projects.map(({ id, data }) => (
     <li>
-      <a href={`/projects/${id}`}>{data.title}</a>
-      <span class="meta"> {data.year}{data.status === 'hackathon' ? ' · hackathon' : ''}</span>
-      <p>{data.summary}</p>
+      <a href={`/projects/${id}`}>
+        <span class="entry-title">
+          {data.title}
+          <span class="meta">{data.status === 'hackathon' ? `hackathon · ${data.year}` : data.year}</span>
+        </span>
+        <p>{data.summary}</p>
+      </a>
     </li>
   ))}
 </ul>
@@ -21,23 +23,6 @@ const github = site.links.find((l) => l.label === 'GitHub');
 {github && (
   <>
     <hr />
-    <p class="muted">Everything else lives on <a href={github.url}>GitHub →</a></p>
+    <p class="muted">More on <a href={github.url}>GitHub ↗</a></p>
   </>
 )}
-
-<style>
-  .projects {
-    list-style: none;
-    padding: 0;
-    margin: 0.4em 0 0;
-  }
-  .projects li {
-    margin-bottom: 1.1em;
-  }
-  .projects a {
-    font-weight: 600;
-  }
-  .projects p {
-    margin: 0.1em 0 0;
-  }
-</style>

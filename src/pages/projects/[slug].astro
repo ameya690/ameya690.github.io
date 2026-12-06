@@ -1,52 +1,39 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 import Cave from '../../layouts/Cave.astro';
-import { getChambers } from '../../data/site';
+import CaseStudy from '../../components/CaseStudy.astro';
+import { getProjects } from '../../data/site';
 
 export const getStaticPaths = (async () =>
-  (await getCollection('projects')).map((project) => ({
-    params: { slug: project.id },
-    props: { project },
-  }))) satisfies GetStaticPaths;
+  (await getProjects()).map((project) => ({ params: { slug: project.id }, props: { project } }))) satisfies GetStaticPaths;
 
 const { project } = Astro.props as { project: CollectionEntry<'projects'> };
 const { data } = project;
 const { Content } = await render(project);
-const chamber = (await getChambers()).find((c) => c.slug === 'projects');
-const links = [
-  data.links.repo && { label: 'Code', url: data.links.repo },
-  data.links.demo && { label: 'Demo', url: data.links.demo },
-  data.links.paper && { label: 'Paper', url: data.links.paper },
-].filter(Boolean) as { label: string; url: string }[];
+const host = (u?: string) => u && new URL(u).hostname.replace(/^www\./, '');
 ---
 
 <Cave
   title={data.title}
   description={data.summary}
-  chamber={chamber}
+  level={3}
+  section="projects"
   heading={data.title}
-  back={{ href: '/projects', label: 'all projects' }}
+  parent="/projects"
+  back={{ href: '/projects', label: 'Projects' }}
 >
-  <p class="meta">
-    {data.year} · {data.status}
-    {links.map((l) => (
-      <>
-        {' · '}
-        <a href={l.url}>{l.label} ↗</a>
-      </>
-    ))}
-  </p>
-  <p class="summary">{data.summary}</p>
-  <ul class="tags">{data.tags.map((t) => <li>{t}</li>)}</ul>
-  <hr />
-  <Content />
+  <CaseStudy
+    lede={data.summary}
+    facts={[
+      { label: 'Year', value: String(data.year) },
+      { label: 'Status', value: data.status },
+      { label: 'Code', value: host(data.links.repo), href: data.links.repo },
+      { label: 'Demo', value: host(data.links.demo), href: data.links.demo },
+      { label: 'Paper', value: host(data.links.paper), href: data.links.paper },
+    ]}
+    tags={data.tags}
+  >
+    <Content />
+  </CaseStudy>
 </Cave>
-
-<style>
-  .summary {
-    font-size: 1.1em;
-    font-style: italic;
-    margin-top: 0.4em;
-  }
-</style>

@@ -1,0 +1,32 @@
+---
+// Publications and talks, from src/data/highlights.yaml.
+import { getCollection } from 'astro:content';
+
+const highlights = await getCollection('highlights');
+const groups = [
+  { kind: 'publication', title: 'Publications' },
+  { kind: 'talk', title: 'Talks' },
+] as const;
+---
+
+{groups.map(({ kind, title }) => {
+  const items = highlights.filter((h) => h.data.kind === kind);
+  return (
+    items.length > 0 && (
+      <>
+        <h2>{title}</h2>
+        <ul class="entries">
+          {items.map(({ data }) => (
+            <li>
+              <span class="entry-title">
+                {kind === 'publication' ? <em>{data.text}</em> : data.text}
+                {data.year && <span class="meta">{data.year}</span>}
+              </span>
+              {data.venue && <p>{data.venue}</p>}
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  );
+})}

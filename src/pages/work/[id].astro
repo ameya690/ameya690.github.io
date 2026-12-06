@@ -1,0 +1,35 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Cave from '../../layouts/Cave.astro';
+import CaseStudy from '../../components/CaseStudy.astro';
+
+export const getStaticPaths = (async () =>
+  (await getCollection('work')).map((job) => ({ params: { id: job.id }, props: { job } }))) satisfies GetStaticPaths;
+
+const { job } = Astro.props as { job: CollectionEntry<'work'> };
+const { data } = job;
+const { Content } = await render(job);
+---
+
+<Cave
+  title={data.company}
+  description={`${data.role} at ${data.company}, ${data.start} – ${data.end}.`}
+  level={3}
+  section="work"
+  heading={data.company}
+  parent="/work"
+  back={{ href: '/work', label: 'Work' }}
+>
+  <CaseStudy
+    facts={[
+      { label: 'Role', value: data.role },
+      { label: 'When', value: `${data.start} – ${data.end}` },
+      { label: 'Where', value: data.location },
+      { label: 'Website', value: data.url && new URL(data.url).hostname.replace(/^www\./, ''), href: data.url },
+    ]}
+    tags={data.tags}
+  >
+    <Content />
+  </CaseStudy>
+</Cave>
