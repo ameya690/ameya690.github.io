@@ -1,0 +1,9 @@
+# Recommendations. The chamber stays hidden until this list has entries.
+# Grouped by `category` in the order categories first appear (e.g. Books, Tools, Music, Places, People).
+#
+# - id: some-tool
+#   category: Tools
+#   name: Some tool
+#   url: https://example.com
+#   why: One line on why.
+[]

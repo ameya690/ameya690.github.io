@@ -1,0 +1,6 @@
+# Campfire: one entry is shown at random per visit. The chamber stays hidden until this list has entries.
+#
+# - id: first
+#   text: A thought, a quote, or a short story by the fire.
+#   by: Optional attribution
+[]

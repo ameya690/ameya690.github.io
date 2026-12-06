@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+
+const books = await getCollection('books');
+const years = [...new Set(books.map((b) => b.data.year))].sort((a, b) => b - a);
+---
+
+<p class="muted">Books I've read, newest first. ★ marks the ones I keep coming back to.</p>
+
+{years.map((year) => (
+  <section>
+    <h2>{year}</h2>
+    <ul class="books">
+      {books
+        .filter((b) => b.data.year === year)
+        .map(({ data }) => (
+          <li>
+            {data.fav && <span class="fav" aria-label="favourite">★ </span>}
+            <em>{data.title}</em>, {data.author}
+            {data.note && <span class="muted"> · {data.note}</span>}
+          </li>
+        ))}
+    </ul>
+  </section>
+))}
+
+<style>
+  .books {
+    list-style: none;
+    padding: 0;
+  }
+  .books li {
+    margin-bottom: 0.35em;
+  }
+  .fav {
+    color: var(--ochre-deep);
+  }
+</style>

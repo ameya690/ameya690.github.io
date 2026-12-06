@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+
+const recs = await getCollection('recs');
+const categories = [...new Set(recs.map((r) => r.data.category))];
+---
+
+{categories.map((category) => (
+  <section>
+    <h2>{category}</h2>
+    <ul class="recs">
+      {recs
+        .filter((r) => r.data.category === category)
+        .map(({ data }) => (
+          <li>
+            {data.url ? <a href={data.url}>{data.name}</a> : <strong>{data.name}</strong>}
+            <span class="muted"> · {data.why}</span>
+          </li>
+        ))}
+    </ul>
+  </section>
+))}
+
+<style>
+  .recs {
+    list-style: none;
+    padding: 0;
+  }
+  .recs li {
+    margin-bottom: 0.45em;
+  }
+</style>

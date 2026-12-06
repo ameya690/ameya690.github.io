@@ -1,0 +1,55 @@
+# Reverse-chronological. Each entry needs a unique `id`.
+- id: aftershoot
+  company: Aftershoot
+  title: Machine Learning Engineer
+  url: https://aftershoot.com/
+  location: New Delhi
+  start: Jan 2023
+  end: Jun 2023
+  tags: [Computer Vision, AWS SageMaker, ONNX, TorchScript]
+  bullets:
+    - Built and deployed an end-to-end computer vision pipeline (face detection, blur filtering, keypoint estimation) to auto-rank image quality using AWS SageMaker, accelerating throughput by 25%.
+    - Deployed optimized deep learning models with TorchScript and ONNX Runtime on AWS EC2 and GCP Compute Engine, enabling low-latency photo culling and reducing manual effort by 30%.
+    - Improved pose estimation accuracy by 5% through model quantization and architecture refinement.
+    - Worked with infrastructure teams to streamline model deployment on edge devices, integrating with AWS S3 for scalable storage while keeping real-time performance.
+
+- id: cmu
+  company: Carnegie Mellon University · Xu Lab
+  title: AI Researcher
+  url: https://xulabs.github.io/
+  location: Pittsburgh, PA (remote)
+  start: Oct 2022
+  end: Aug 2023
+  tags: [Diffusion models, Graph ML, Spatial transcriptomics]
+  bullets:
+    - Accelerated biomedical data processing by streamlining HDF5/Parquet pipelines for 20GB+ of spatial transcriptomics.
+    - Evaluated 6 state-of-the-art diffusion and graph-based models for molecular property generation and prediction.
+    - Identified key limitations in generating valid, diverse molecules across 3 datasets with long-tailed data and few-shot learning.
+    - Ran evaluations on 5+ benchmarks, finding 10% variability in molecule validity and 15% differences in prediction accuracy across models.
+
+- id: fitt
+  company: FITT, IIT Delhi
+  title: Data Scientist
+  url: https://fitt-iitd.in/web/home
+  location: New Delhi
+  start: Aug 2022
+  end: Jan 2023
+  tags: [XGBoost, Spark, PostgreSQL]
+  bullets:
+    - Engineered a data pipeline using PostgreSQL and Python that reduced aggregation time by 50%.
+    - Developed XGBoost models for sepsis (98.4% accuracy) and AMR detection (98.1% accuracy), using time-series analysis with Spark.
+    - Enabled anomaly detection via Python–SQL workflows, improving data interpretability.
+
+- id: iit-bhu
+  company: IIT BHU
+  title: AI Engineer
+  url: https://iitbhu.ac.in/
+  location: Varanasi
+  start: Mar 2020
+  end: Dec 2020
+  tags: [CNNs, NLP, GCP, Kafka, Airflow]
+  bullets:
+    - Built CNN-based CT scan classifiers improving diagnostic accuracy by 25%.
+    - Automated NLP-driven literature mining with NLTK, speeding up outlier detection by 40%.
+    - Deployed real-time prediction workflows on GCP, boosting forecast precision by 15%.
+    - Integrated OpenCV, Kafka and Airflow for surveillance, improving crowd recognition by 35%.

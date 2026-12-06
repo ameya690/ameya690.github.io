@@ -1,0 +1,14 @@
+---
+// About and Interests: a single Markdown page.
+import { getEntry, render } from 'astro:content';
+
+interface Props {
+  id: 'about' | 'interests';
+}
+
+const entry = await getEntry('pages', Astro.props.id);
+if (!entry) throw new Error(`Missing src/content/pages/${Astro.props.id}.md`);
+const { Content } = await render(entry);
+---
+
+<Content />

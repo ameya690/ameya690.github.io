@@ -1,0 +1,143 @@
+---
+// The whole desktop: background scene, icon rails, "go outside", and the one panel this page fills.
+import { ClientRouter } from 'astro:transitions';
+import { getImage, Image } from 'astro:assets';
+import Glyph from '../components/Glyph.astro';
+import Interior from '../components/Interior.astro';
+import { getChambers, site, type Chamber } from '../data/site';
+import poster from '../assets/cave-poster.jpg';
+import hands from '../assets/hands.png';
+// The wipes read their clip shapes from the hackpack's custom properties.
+import 'transition-style/transition.hackpack.min.css';
+import 'transition-style/transition.wipes.min.css';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** The chamber this page belongs to; omitted on the landing page. */
+  chamber?: Chamber;
+  /** Overrides the chamber title in the panel header (e.g. a project name). */
+  heading?: string;
+  back?: { href: string; label: string };
+}
+
+const { chamber, heading, back } = Astro.props;
+const inside = Boolean(chamber) || Astro.url.pathname !== '/';
+const pageTitle = Astro.props.title ? `${Astro.props.title} · ${site.name}` : site.name;
+const description = Astro.props.description ?? site.description;
+
+const chambers = await getChambers();
+const current = Astro.url.pathname.split('/')[1];
+const posterWide = await getImage({ src: poster, width: 1920, format: 'webp', quality: 70 });
+const posterNarrow = await getImage({ src: poster, width: 960, format: 'webp', quality: 70 });
+const ogImage = new URL('/og.jpg', Astro.site);
+---
+
+<html lang="en" data-inside={inside ? '' : undefined} transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#2a221c" />
+    <!-- The palette is fixed: keep dark-mode extensions from recolouring it. -->
+    <meta name="color-scheme" content="light" />
+    <meta name="darkreader-lock" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href={posterWide.src} media="(min-width: 768px)" />
+    <link rel="preload" as="image" href={posterNarrow.src} media="(max-width: 767px)" />
+    <script is:inline>
+      // The loading screen plays once per browser session.
+      try {
+        if (sessionStorage.getItem('cave:visited')) document.documentElement.classList.add('no-loader');
+      } catch {}
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <div id="loader" role="status" aria-live="polite">
+      <Image src={hands} alt="" width={340} height={340} densities={[1, 2]} loading="eager" class="loader-hands" />
+      <span class="loader-label">Loading...</span>
+    </div>
+
+    <!-- The entrance persists across navigations; `zoom-deep` is the "walked in" state. -->
+    <div id="scene" class:list={{ 'zoom-deep': inside }} transition:persist="scene" aria-hidden="true">
+      <img
+        class="scene-still"
+        src={posterWide.src}
+        srcset={`${posterNarrow.src} 960w, ${posterWide.src} 1920w`}
+        sizes="100vw"
+        alt=""
+      />
+      <video
+        class="scene-video"
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster={posterWide.src}
+        data-webm="/media/cave.webm"
+        data-mp4="/media/cave.mp4"
+      ></video>
+    </div>
+
+    {inside && <Interior slug={chamber?.slug} />}
+
+    <div id="torch" transition:persist="torch" aria-hidden="true"></div>
+
+    <a id="outside" href="/" aria-label="Go outside (back to the entrance)">
+      <Glyph name="exit" size={20} />
+      <span>go outside</span>
+    </a>
+
+    <main id="stage">
+      <section
+        class:list={['panel', inside ? 'panel--chamber' : 'panel--welcome']}
+        aria-labelledby="panel-title"
+      >
+        {inside ? (
+          <>
+            <header class="panel-head">
+              {back && <a class="panel-back" href={back.href}>← {back.label}</a>}
+              <h1 id="panel-title" tabindex="-1">{heading ?? chamber?.title}</h1>
+              <a class="panel-close" href="/" aria-label="Close and go outside">×</a>
+            </header>
+            <div class="panel-body">
+              <slot />
+            </div>
+            {chamber && <Glyph name={chamber.glyph} size={220} class="panel-painting" />}
+          </>
+        ) : (
+          <slot />
+        )}
+      </section>
+    </main>
+
+    {(['left', 'right'] as const).map((side) => (
+      <nav class:list={['rail', `rail--${side}`]} aria-label={side === 'left' ? 'Chambers' : 'More chambers'}>
+        {chambers
+          .filter((c) => c.side === side)
+          .map((c) => (
+            <a class="icon" href={`/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>
+              <span class="icon-tile">
+                <Glyph name={c.glyph} size={34} />
+              </span>
+              <span class="icon-label">{c.label}</span>
+            </a>
+          ))}
+      </nav>
+    ))}
+
+    <script>
+      import '../scripts/cave';
+    </script>
+  </body>
+</html>

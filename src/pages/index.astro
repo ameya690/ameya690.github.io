@@ -1,0 +1,15 @@
+---
+import Cave from '../layouts/Cave.astro';
+import { site } from '../data/site';
+---
+
+<Cave>
+  <div class="welcome">
+    <h1 id="panel-title">Welcome, traveller.</h1>
+    <p>
+      I'm {site.name.split(' ')[0]}, and this is my corner of the internet. Rest a while, then wander into
+      whichever chamber catches your eye.
+    </p>
+    <p class="hint">Each mark around the edges leads somewhere.</p>
+  </div>
+</Cave>

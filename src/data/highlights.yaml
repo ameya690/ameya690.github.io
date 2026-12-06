@@ -1,0 +1,20 @@
+# Shown below the jobs in the Work chamber. kind: publication | talk | achievement
+- id: thycaps
+  kind: publication
+  text: "ThyCaps: Capsule Network Based Thyroid Lesion Detection"
+  venue: Seybold Report
+  year: 2022
+- id: pathogen-talk
+  kind: talk
+  text: AI for Pathogen Detection
+  venue: IInvenTiv 2022, IIT Delhi National Conference
+  year: 2022
+- id: hackathons
+  kind: achievement
+  text: Won 5 hackathons around the San Francisco Bay Area.
+- id: dsc
+  kind: achievement
+  text: Mentored 400+ students in ML and programming through Google DSC Pune.
+- id: covidscope
+  kind: achievement
+  text: Built CovidScope, a public portal for pandemic resources, recognized by local media.

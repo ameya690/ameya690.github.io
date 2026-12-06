@@ -1,0 +1,10 @@
+# Bookshelf. The chamber (and its icon) stays hidden until this list has entries.
+# Grouped by `year` (the year you read it). `fav: true` adds a ★.
+#
+# - id: sapiens
+#   title: Sapiens
+#   author: Yuval Noah Harari
+#   year: 2024
+#   note: One line on why it stuck with you.
+#   fav: true
+[]
