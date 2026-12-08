@@ -7,11 +7,14 @@ export const site = {
     'Ameya Panchpor is a software (AI) engineer who builds machine learning systems. Work, projects and writing.',
   welcome: ['Welcome to my cave, fellow traveller.', 'Know more about me'],
   /**
-   * What fills the hero area: 'thread' (Threadwave: a sea embroidered stitch by stitch under the cursor),
-   * 'tiles' (Moroccan tiles that lay themselves under the cursor) or 'cave' (the looping video).
-   * Add ?hero=thread, ?hero=tiles or ?hero=cave to any URL to try another one.
+   * What fills the hero area:
+   * - 'landscape': Stitched landscape, ridges, a river and blossoming trees embroidered under the cursor
+   * - 'thread': Threadwave, a curling sea embroidered under the cursor
+   * - 'tiles': Moroccan tiles that lay themselves under the cursor
+   * - 'cave': the looping cave video
+   * Add ?hero=<name> to any URL to try another one.
    */
-  hero: 'thread' as 'thread' | 'tiles' | 'cave',
+  hero: 'landscape' as 'landscape' | 'thread' | 'tiles' | 'cave',
   email: 'ameya.panchpor@gmail.com',
   resume: '/resume.pdf',
   links: [

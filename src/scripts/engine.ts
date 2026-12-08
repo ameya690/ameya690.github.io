@@ -4,7 +4,7 @@
 import { Field } from './field';
 import { applyCssVars, geometry, panelLeft, type Geometry } from './grid';
 import type { Surface } from './surface';
-import { Threadwave } from './thread';
+import { Embroidery, landscape, threadwave } from './thread';
 import { TileBed } from './tiles';
 
 interface PanelState {
@@ -27,8 +27,10 @@ const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 // The hero is either the cave video or a surface that reacts to the cursor (see site.hero).
 const heroTiles = root.dataset.hero !== 'cave';
-const makeSurface = (phone = false): Surface =>
-  root.dataset.hero === 'tiles' ? (phone ? new TileBed(0, 70) : new TileBed()) : new Threadwave();
+const makeSurface = (phone = false): Surface => {
+  if (root.dataset.hero === 'tiles') return phone ? new TileBed(0, 70) : new TileBed();
+  return new Embroidery(root.dataset.hero === 'landscape' ? landscape : threadwave);
+};
 
 let g: Geometry = geometry();
 let field: Field | null = null;

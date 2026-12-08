@@ -1,7 +1,8 @@
-// Threadwave, ported from the flower-bed embroidery experiments: a curling sea built from thousands of
-// short satin threads and french knots on cream paper. The scene is precomputed, bucketed into small
-// stitch cells, and hovering sews a cell's threads onto a persistent "fabric" canvas. Stitches stay;
-// double-click unpicks the whole piece. The flip engine draws each 40px hero cell as a slice of the fabric.
+// Embroidery heroes, ported from the flower-bed experiments: scenes built from thousands of short satin
+// threads and french knots on cream paper. A scene is precomputed, bucketed into small stitch cells, and
+// hovering sews a cell's threads onto a persistent "fabric" canvas. Stitches stay; double-click unpicks the
+// whole piece. The flip engine draws each 40px hero cell as a slice of the fabric.
+// Scenes: threadwave (a curling sea), landscape (ridges, a river and wind-bent trees).
 import type { Surface } from './surface';
 
 type Ctx = CanvasRenderingContext2D;
@@ -72,8 +73,10 @@ function trace(x: number, y: number, n: number, step: number, dirAt: (x: number,
   return pts;
 }
 
+type Scene = (W: number, H: number, r: () => number) => Item[];
+
 /** Bands of thread follow a curling sea: a swell plus three vortices, with foam knots at the crests. */
-function threadwave(W: number, H: number, r: () => number): Item[] {
+export const threadwave: Scene = (W, H, r) => {
   const items: Item[] = [];
   // The original was tuned for a 240px-tall bed: scale the curls with the hero, but keep the threads
   // themselves the same size, and widen the colour bands a little less than the curls.
@@ -114,7 +117,98 @@ function threadwave(W: number, H: number, r: () => number): Item[] {
       items.push({ kind: 'knot', x: cx + Math.cos(a) * d * 1.3, y: cy + Math.sin(a) * d * 0.8 - 6 * s, r: 1.3 + r() * 1.8, col: pick(r, foam), z: 1 });
     }
   return items;
-}
+};
+
+/** Layered ridges, a pale river, and wind-bent trees with blossoms of knots. */
+export const landscape: Scene = (W, H, r) => {
+  const items: Item[] = [];
+  // Tuned for a 760×280 bed: stretch the hills and trees with the hero, keep the threads the same size.
+  const s = Math.max(1, H / 280);
+  const fx = 760 / Math.max(760, W); // horizontal frequencies, so the hills keep their shape when wider
+  const ridges = [0, 1, 2, 3].map((i) => {
+    const ph = [r() * 6, r() * 6, r() * 6];
+    const base = H * (0.22 + i * 0.18);
+    const amp = H * (0.09 - i * 0.012);
+    return (x: number) =>
+      base + amp * (Math.sin(x * 0.009 * fx + ph[0]) + 0.5 * Math.sin(x * 0.023 * fx + ph[1]) + 0.25 * Math.sin(x * 0.051 * fx + ph[2]));
+  });
+  const LAYERS = [
+    ['#ece7da', '#e2dfd7', '#d9e1e6'],
+    ['#c7c9e3', '#b5c6dd', '#d8cfe6'],
+    ['#a9cfc7', '#8fbfb4', '#cfe3d6'],
+    ['#9dbb83', '#c2cf8f', '#7fa77a'],
+    ['#d9b26b', '#c98a5a', '#a8b46b', '#e3c88c'],
+  ];
+  const riverX = (y: number) => W * 0.64 + Math.sin((y * 0.03) / s) * 28 * s;
+  const riverW = (y: number) => Math.max(0, (y - ridges[1](W * 0.64)) * 0.22);
+  for (let y = 2; y < H; y += 3.3)
+    for (let x = -4; x < W + 4; x += 5) {
+      const px = x + (r() - 0.5) * 4;
+      const py = y + (r() - 0.5) * 2;
+      let L = 0;
+      while (L < 4 && py > ridges[L](px)) L++;
+      if (Math.abs(px - riverX(py)) < riverW(py)) {
+        // river: pale, flat stitches
+        items.push({ kind: 'thread', pts: trace(px, py, 3, 3, () => [1, 0]), col: pick(r, ['#f4f6f8', '#dfe9ef', '#cfe0ea']), z: 1 });
+        continue;
+      }
+      const ridge = ridges[Math.max(0, L - 1)];
+      const slope = L === 0 ? 0 : (ridge(px + 2) - ridge(px - 2)) / 4;
+      const m = Math.hypot(1, slope);
+      items.push({ kind: 'thread', pts: trace(px, py, 4, 2.4, () => [1 / m, slope / m]), col: pick(r, LAYERS[L]), z: 0 });
+    }
+  // a tree: twisted trunk strands, branches, knot canopy
+  const tree = (bx: number, by: number, tx: number, ty: number, size: number, blossom: string[]) => {
+    const scale = size * s;
+    const strands = Math.round(10 * scale);
+    const bez = (t: number, a: number, b: number, c: number, d: number) =>
+      (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+    const bark = ['#6b4f3a', '#8a6a4a', '#5a6b4a', '#a08560'];
+    for (let k = 0; k < strands; k++) {
+      const off = (k / (strands - 1) - 0.5) * 12 * scale;
+      const tw = (r() - 0.5) * 8 * scale;
+      const pts: Pt[] = [];
+      const n = Math.round(16 * Math.sqrt(s));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const spread = off * (1 - t * 0.7);
+        pts.push([
+          bez(t, bx + spread, bx + 30 * scale + tw, tx - 40 * scale - tw, tx) + spread * 0.3,
+          bez(t, by, by - (by - ty) * 0.35, ty + (by - ty) * 0.3, ty),
+        ]);
+      }
+      for (let i = 0; i < n; i += 3) items.push({ kind: 'thread', pts: pts.slice(i, i + 4), col: pick(r, bark), z: 2 });
+    }
+    const tips: Pt[] = [];
+    for (let b = 0; b < 4; b++) {
+      // branches
+      const a = -Math.PI / 2 + (b - 1.5) * 0.7 + (r() - 0.5) * 0.3;
+      const len = (40 + r() * 30) * scale;
+      const ex = tx + Math.cos(a) * len * 1.4;
+      const ey = ty + Math.sin(a) * len * 0.8;
+      for (let k = 0; k < 3; k++) {
+        const pts: Pt[] = [];
+        const n = Math.max(6, Math.round(6 * s));
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          pts.push([tx + (ex - tx) * t + (k - 1) * 1.5 * Math.sqrt(s), ty + (ey - ty) * t - Math.sin(t * Math.PI) * 10 * scale]);
+        }
+        for (let i = 0; i < n; i += 3) items.push({ kind: 'thread', pts: pts.slice(i, i + 4), col: i < n / 2 ? '#6b4f3a' : '#7a5c42', z: 2 });
+      }
+      tips.push([ex, ey]);
+    }
+    tips.push([tx, ty - 12 * scale]);
+    for (const [cx, cy] of tips)
+      for (let i = 0; i < 75 * scale * s; i++) {
+        const a = r() * Math.PI * 2;
+        const d = Math.sqrt(r()) * 24 * scale;
+        items.push({ kind: 'knot', x: cx + Math.cos(a) * d * 1.3, y: cy + Math.sin(a) * d * 0.75, r: 1.2 + r() * 1.5, col: pick(r, blossom), z: 3 });
+      }
+  };
+  tree(W * 0.2, H - 6, W * 0.3, H * 0.34, 1, ['#e8a3a8', '#d9707a', '#f2c4c4', '#eab6c0', '#c94a4a']);
+  tree(W * 0.86, H * 0.86, W * 0.82, H * 0.5, 0.55, ['#c8352b', '#e0533f', '#b52a22', '#f07a5a']);
+  return items;
+};
 
 interface Stitch {
   x: number;
@@ -126,7 +220,7 @@ interface Stitch {
   jitter: number;
 }
 
-export class Threadwave implements Surface {
+export class Embroidery implements Surface {
   readonly hint = 'Hover to stitch · double-click to unpick';
   touched = false;
   private stitches: Stitch[] = [];
@@ -138,6 +232,8 @@ export class Threadwave implements Surface {
   private rows = 0;
   private cell = 40;
   private dpr = 1;
+
+  constructor(private scene: Scene = threadwave) {}
 
   get length() {
     return this.cols * this.rows;
@@ -185,7 +281,7 @@ export class Threadwave implements Surface {
       const row = Math.max(0, Math.min(sr - 1, Math.round((y - oy) / STITCH)));
       return this.stitches[row * sc + col];
     };
-    for (const it of threadwave(W, H, r)) {
+    for (const it of this.scene(W, H, r)) {
       const [x, y] = it.kind === 'thread' ? it.pts[it.pts.length >> 1] : [it.x, it.y];
       nearest(x, y).items.push(it);
     }

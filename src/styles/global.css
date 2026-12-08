@@ -229,7 +229,8 @@ html:not([data-hero='cave']) #cave {
     pointer-events: none;
     transition: opacity 0.6s;
   }
-  html[data-hero='thread'] #hint {
+  html[data-hero='thread'] #hint,
+  html[data-hero='landscape'] #hint {
     color: rgba(70, 55, 40, 0.7);
   }
   html.touched #hint,
