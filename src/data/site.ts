@@ -6,6 +6,11 @@ export const site = {
   description:
     'Ameya Panchpor is a software (AI) engineer who builds machine learning systems. Work, projects and writing.',
   welcome: ['Welcome to my cave, fellow traveller.', 'Know more about me'],
+  /**
+   * What fills the hero area: 'tiles' (Moroccan tiles that lay themselves under the cursor) or 'cave'
+   * (the looping video). Add ?hero=cave or ?hero=tiles to any URL to try the other one.
+   */
+  hero: 'tiles' as 'tiles' | 'cave',
   email: 'ameya.panchpor@gmail.com',
   resume: '/resume.pdf',
   links: [

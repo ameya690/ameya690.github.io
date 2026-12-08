@@ -3,6 +3,7 @@
 // cards flipping on desktop, a sheet turning in on phones. URLs, Back and Esc behave like normal pages.
 import { Field } from './field';
 import { applyCssVars, geometry, panelLeft, type Geometry } from './grid';
+import { TileBed } from './tiles';
 
 interface PanelState {
   path: string;
@@ -22,6 +23,7 @@ const canvas = document.getElementById('field') as HTMLCanvasElement;
 const desktopQuery = matchMedia('(min-width: 900px)');
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+const heroTiles = root.dataset.hero === 'tiles';
 
 let g: Geometry = geometry();
 let field: Field | null = null;
@@ -33,7 +35,7 @@ const cache = new Map<string, Promise<PanelState | null>>([[current.path, Promis
 
 function setupField() {
   if (desktopQuery.matches && !field) {
-    field = new Field(canvas, video, reducedQuery.matches);
+    field = new Field(canvas, video, reducedQuery.matches, heroTiles ? new TileBed() : null);
     root.classList.add('engine');
   }
   if (field) {
@@ -46,18 +48,72 @@ function setupField() {
 setupField();
 
 // The cave plays unless the visitor asked for less motion or less data; then the poster stays.
-if (!reducedQuery.matches && !saveData) {
+if (!heroTiles && !reducedQuery.matches && !saveData) {
   video.preload = 'auto';
   video.play().catch(() => {
     /* Autoplay refused: the poster frame stays up. */
   });
 }
 
+// Phones: the tiles get their own small bed in the 16:9 box. No hover there, so they lay themselves in
+// with a diagonal wave on load; tap to lay more after a double-tap clears them.
+const bedCanvas = document.getElementById('bed') as HTMLCanvasElement;
+let mobileBed: { resize(): void } | null = null;
+function setupMobileBed() {
+  if (!heroTiles || desktopQuery.matches || mobileBed) {
+    mobileBed?.resize();
+    return;
+  }
+  const bed = new TileBed(0, 70);
+  const ctx = bedCanvas.getContext('2d')!;
+  const CELL = 36;
+  let cols = 0, rows = 0, ox = 0, oy = 0, raf = 0, last = 0;
+  const draw = (now: number) => {
+    raf = 0;
+    const busy = bed.step(last ? now - last : 16, null);
+    last = busy ? now : 0;
+    ctx.clearRect(0, 0, bedCanvas.clientWidth, bedCanvas.clientHeight);
+    for (let i = 0; i < bed.length; i++) bed.draw(ctx, i, ox + ((i % cols) + 0.5) * CELL, oy + (Math.floor(i / cols) + 0.5) * CELL);
+    if (busy) raf = requestAnimationFrame(draw);
+  };
+  const request = () => (raf ||= requestAnimationFrame(draw));
+  mobileBed = {
+    resize() {
+      const w = bedCanvas.clientWidth, h = bedCanvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      bedCanvas.width = Math.round(w * dpr);
+      bedCanvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.floor(w / CELL);
+      rows = Math.floor(h / CELL);
+      ox = (w - cols * CELL) / 2;
+      oy = (h - rows * CELL) / 2;
+      bed.resize(cols, rows, CELL);
+      request();
+    },
+  };
+  mobileBed.resize();
+  if (reducedQuery.matches) bed.reveal(0);
+  else bed.reveal(40);
+  // Revealing pins tiles on timers; keep drawing until the wave has passed.
+  const until = performance.now() + (cols + rows) * 40 + 2000;
+  const keep = () => (request(), performance.now() < until && setTimeout(keep, 200));
+  keep();
+  bedCanvas.addEventListener('pointerdown', (e) => {
+    const r = bedCanvas.getBoundingClientRect();
+    bed.pin(e.clientX - r.left - ox, e.clientY - r.top - oy);
+    request();
+  });
+  bedCanvas.addEventListener('dblclick', () => (bed.clear(), request()));
+}
+setupMobileBed();
+
 let resizeTimer = 0;
 addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => {
-    if (!desktopQuery.matches) return;
+    if (!desktopQuery.matches) return setupMobileBed();
     setupField();
   }, 120);
 });
@@ -249,7 +305,7 @@ document.addEventListener('pointerover', (e) => {
   if (!a) return;
   const path = internalPath(a);
   if (path) load(path);
-  if (current.level === 0 && a.matches('#column nav a, #welcome')) field?.setPeek(true);
+  if (!heroTiles && current.level === 0 && a.matches('#column nav a, #welcome')) field?.setPeek(true);
 });
 document.addEventListener('pointerout', (e) => {
   const a = (e.target as Element).closest?.('a');
@@ -257,10 +313,24 @@ document.addEventListener('pointerout', (e) => {
 });
 document.addEventListener('click', () => field?.setPeek(false), true);
 
+/** Whether a viewport point is over the visible part of the hero (not the column, frame or panel). */
+function inHero(x: number, y: number) {
+  const { cell, ox, oy, x0, y0, y1 } = g;
+  const right = ox + panelLeft(g, current.level) * cell;
+  return x >= ox + x0 * cell && x < right && y >= oy + y0 * cell && y < oy + y1 * cell;
+}
+
 document.addEventListener('pointermove', (e) => {
   if (!field || e.pointerType !== 'mouse') return;
-  const { cell, ox, oy, x0, x1, y0, y1 } = g;
-  const inCave = e.clientX >= ox + x0 * cell && e.clientX < ox + x1 * cell && e.clientY >= oy + y0 * cell && e.clientY < oy + y1 * cell;
-  field.setCursor(inCave ? e.clientX : null, e.clientY);
+  field.setCursor(inHero(e.clientX, e.clientY) ? e.clientX : null, e.clientY);
+  if (field.touched) root.classList.add('touched');
 });
+
+// Tiles: click keeps the tiles near the cursor, double-click clears them.
+if (heroTiles) {
+  const onBed = (e: MouseEvent) =>
+    field && desktopQuery.matches && !(e.target as Element).closest('a, #column, #panel, #welcome') && inHero(e.clientX, e.clientY);
+  document.addEventListener('click', (e) => onBed(e) && field!.pin(e.clientX, e.clientY));
+  document.addEventListener('dblclick', (e) => onBed(e) && field!.clearPins());
+}
 document.addEventListener('pointerleave', () => field?.setCursor(null));

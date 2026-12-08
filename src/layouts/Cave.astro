@@ -35,7 +35,7 @@ const [user, domain] = site.email.split('@');
 const rev = (s: string) => [...s].reverse().join('');
 ---
 
-<html lang="en" data-level={level}>
+<html lang="en" data-level={level} data-hero={site.hero}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -52,6 +52,17 @@ const rev = (s: string) => [...s].reverse().join('');
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" as="image" href={posterImg.src} />
+    <script is:inline>
+      // ?hero=cave|tiles overrides the configured hero for this tab, for comparing the two.
+      (function () {
+        var h = new URLSearchParams(location.search).get('hero');
+        try {
+          if (h) sessionStorage.setItem('hero', h);
+          else h = sessionStorage.getItem('hero');
+        } catch (e) {}
+        if (h === 'cave' || h === 'tiles') document.documentElement.dataset.hero = h;
+      })();
+    </script>
     <script is:inline>
       // Snap the layout to the 40px grid before first paint. Mirrors `geometry()` in src/scripts/grid.ts.
       (function () {
@@ -71,7 +82,7 @@ const rev = (s: string) => [...s].reverse().join('');
       muted
       loop
       playsinline
-      preload="metadata"
+      preload="none"
       poster={posterImg.src}
       aria-hidden="true"
       tabindex="-1"
@@ -79,6 +90,8 @@ const rev = (s: string) => [...s].reverse().join('');
       <source src="/media/cave.mp4" type="video/mp4" />
     </video>
     <canvas id="field" aria-hidden="true"></canvas>
+    <canvas id="bed" aria-hidden="true"></canvas>
+    <p id="hint" aria-hidden="true">Hover to lay tiles · click to keep · double-click to clear</p>
 
     <aside id="column">
       <header>

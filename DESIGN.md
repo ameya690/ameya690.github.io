@@ -18,6 +18,16 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 - **Welcome plaque**: "Welcome to my cave, fellow traveller. Know more about me →" at the bottom-left of the cave; opens About.
   It fades out while a panel is open.
 
+## Hero: tiles or cave
+
+- `site.hero` in `src/data/site.ts` picks what fills the hero area; `?hero=cave` / `?hero=tiles` overrides it for the tab.
+- **tiles** (`src/scripts/tiles.ts`, ported from the flower-bed hover experiments): each 40px cell is a dot that lays
+  itself as a Moroccan encaustic tile when the cursor comes near (flip in, frame drawn round, motif spins in), and fades
+  back when it leaves. Click keeps tiles, double-click clears. Cells under a panel don't react. Finished tiles are baked
+  to small bitmaps so hundreds stay cheap. Opening a panel flips the tiles themselves over.
+  Phones: a 16:9 bed lays every tile in a diagonal wave on load; tap to lay, double-tap to clear.
+- **cave**: the looping video described below.
+
 ## Panels
 
 - **Level 2** (`/about`, `/work`, `/projects`, `/writing`): `--l2` cells wide (12 at 1440px), against the right edge.

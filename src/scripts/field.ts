@@ -1,7 +1,11 @@
-// The canvas that sits over the cave video. Untouched cells are transparent, so the real <video> shows
-// through at full quality; the canvas only paints grid lines, panel cells, and cells that are mid-flip.
-// A flipping cell is a card: its front is that cell's slice of the video, its back is the panel colour.
+// The canvas over the hero area. It has two surfaces:
+// - video: untouched cells are transparent, so the real <video> shows through at full quality; the canvas
+//   only paints grid lines, panel cells, and cells mid-flip (front: that cell's slice of the video).
+// - tiles: every cell is a Moroccan tile from src/scripts/tiles.ts that lays itself under the cursor;
+//   mid-flip cards show the tile on the front.
+// Either way a flipping cell is a card whose back is the panel colour.
 import type { Geometry } from './grid';
+import type { TileBed } from './tiles';
 
 const CELL_MS = 250; // one cell's flip
 const SPREAD_MS = 450; // first cell to last cell starting, so a whole wave takes ~700ms
@@ -40,11 +44,14 @@ export class Field {
   private raf = 0;
   private poster = new Image();
   private colors = { bg: '', surface: '' };
+  private last = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
     private video: HTMLVideoElement,
     private reduced: boolean,
+    /** When set, the hero is a tile bed instead of the video. */
+    private tiles: TileBed | null = null,
   ) {
     this.ctx = canvas.getContext('2d')!;
     this.poster.src = video.poster;
@@ -58,6 +65,7 @@ export class Field {
     this.w = g.x1 - g.x0;
     this.faces = new Uint8Array(this.w * (g.y1 - g.y0));
     this.flips.clear();
+    this.tiles?.resize(this.w, g.y1 - g.y0, g.cell);
     const dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(innerWidth * dpr);
     this.canvas.height = Math.round(innerHeight * dpr);
@@ -127,6 +135,23 @@ export class Field {
     this.request();
   }
 
+  /** Tiles: keep the ones near a viewport point. */
+  pin(x: number, y: number) {
+    if (!this.tiles) return;
+    const { cell, ox, oy, x0, y0 } = this.g;
+    this.tiles.pin(x - (ox + x0 * cell), y - (oy + y0 * cell));
+    this.request();
+  }
+
+  clearPins() {
+    this.tiles?.clear();
+    this.request();
+  }
+
+  get touched() {
+    return this.tiles?.touched ?? false;
+  }
+
   private each(fn: (x: number, y: number, i: number) => void) {
     const { x0, x1, y0, y1 } = this.g;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) fn(x, y, (y - y0) * this.w + (x - x0));
@@ -140,11 +165,22 @@ export class Field {
     this.raf = 0;
     const { ctx, g } = this;
     const now = performance.now();
+    const dt = this.last ? now - this.last : 16;
+    this.last = now;
     const { cell } = g;
     const rx = g.ox + g.x0 * cell;
     const ry = g.oy + g.y0 * cell;
     const rw = this.w * cell;
     const rh = (g.y1 - g.y0) * cell;
+    const tiles = this.tiles;
+    // Tiles grow under the cursor, but not under the panel.
+    const growing = tiles
+      ? tiles.step(
+          dt,
+          this.cursor && { x: this.cursor.x - rx, y: this.cursor.y - ry },
+          (i) => this.faces[i] === 1 || this.flips.has(i),
+        )
+      : false;
 
     this.peek += (this.peekTarget - this.peek) * 0.18;
     if (Math.abs(this.peekTarget - this.peek) < 0.005) this.peek = this.peekTarget;
@@ -159,9 +195,14 @@ export class Field {
     const scale = vw && vh ? Math.max(rw / vw, rh / vh) : 1;
     const sx0 = (vw - rw / scale) / 2;
     const sy0 = (vh - rh / scale) / 2;
-    const slice = (px: number, py: number, dx: number, dy: number, dw: number) => {
+    /** The front of card i at (px, py), squashed to width dw starting at dx. */
+    const front = (i: number, px: number, py: number, dx: number, dw: number) => {
+      if (tiles) {
+        tiles.draw(ctx, i, px + cell / 2, py + cell / 2, dw / (cell - 1));
+        return;
+      }
       if (!vw) return;
-      ctx.drawImage(src, sx0 + (px - rx) / scale, sy0 + (py - ry) / scale, (cell - 1) / scale, (cell - 1) / scale, dx, dy, dw, cell - 1);
+      ctx.drawImage(src, sx0 + (px - rx) / scale, sy0 + (py - ry) / scale, (cell - 1) / scale, (cell - 1) / scale, dx, py, dw, cell - 1);
     };
 
     // Grid lines over the cave: faint everywhere, a little stronger near the cursor.
@@ -170,8 +211,8 @@ export class Field {
       for (let x = g.x0 + 1; x < g.x1; x++) ctx.fillRect(g.ox + x * cell - 1, ry, 1, rh);
       for (let y = g.y0 + 1; y < g.y1; y++) ctx.fillRect(rx, g.oy + y * cell - 1, rw, 1);
     };
-    lines('rgba(15, 13, 11, 0.32)');
-    if (this.cursor && !this.reduced) {
+    if (!tiles) lines('rgba(15, 13, 11, 0.32)');
+    if (this.cursor && !this.reduced && !tiles) {
       const { x, y } = this.cursor;
       const grad = ctx.createRadialGradient(x, y, 0, x, y, cell * 4);
       grad.addColorStop(0, 'rgba(15, 13, 11, 0.55)');
@@ -179,7 +220,7 @@ export class Field {
       lines(grad);
     }
 
-    let busy = this.peek !== this.peekTarget;
+    let busy = this.peek !== this.peekTarget || growing;
     this.each((x, y, i) => {
       const px = g.ox + x * cell;
       const py = g.oy + y * cell;
@@ -195,7 +236,9 @@ export class Field {
           ctx.fillRect(px, py, cell, cell);
         } else if (this.peek > 0 && x >= g.x1 - PEEK_COLS) {
           busy = true;
-          this.card(px, py, PEEK_ANGLE * this.peek, 0, slice);
+          this.card(i, px, py, PEEK_ANGLE * this.peek, 0, front);
+        } else if (tiles) {
+          tiles.draw(ctx, i, px + cell / 2, py + cell / 2);
         }
         return;
       }
@@ -213,23 +256,27 @@ export class Field {
         if (f.from) {
           ctx.fillStyle = this.colors.surface;
           ctx.fillRect(px, py, cell, cell);
+        } else if (tiles) {
+          tiles.draw(ctx, i, px + cell / 2, py + cell / 2);
         }
         return;
       }
       const angle = easeInOut(u) * Math.PI;
-      this.card(px, py, angle, angle < Math.PI / 2 ? f.from : f.to, slice);
+      this.card(i, px, py, angle, angle < Math.PI / 2 ? f.from : f.to, front);
     });
 
     if (busy) this.request();
+    else this.last = 0;
   }
 
   /** One card turned `angle` radians about its vertical axis, showing `face`. */
   private card(
+    i: number,
     px: number,
     py: number,
     angle: number,
     face: Face,
-    slice: (px: number, py: number, dx: number, dy: number, dw: number) => void,
+    front: (i: number, px: number, py: number, dx: number, dw: number) => void,
   ) {
     const { ctx } = this;
     const cell = this.g.cell;
@@ -241,7 +288,7 @@ export class Field {
       ctx.fillStyle = this.colors.surface;
       ctx.fillRect(dx, py, w, cell - 1);
     } else {
-      slice(px, py, dx, py, w);
+      front(i, px, py, dx, w);
     }
     // Shade as it turns away from the viewer.
     ctx.fillStyle = `rgba(0, 0, 0, ${Math.sin(angle) * 0.5})`;
