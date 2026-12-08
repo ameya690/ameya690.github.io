@@ -27,7 +27,8 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
   the cursor passes and stay; the cursor's position across the hero sets the season of the trees under it, and each
   tree keeps the season it had when the cursor left. Spring blossom with drifting petals, summer green with fireflies,
   autumn colour with falling leaves, winter bare branches with snow. Double-click clears.
-  Settled trees are baked into an 80px-chunked still layer, so only trees under the cursor and particles redraw.
+  Trees turn towards the cursor's season fastest at its centre, so sweeps leave gradients, not discs. All trees live
+  on an 80px-chunked still layer; a chunk is redrawn whole (back to front) the frame a tree in it changes.
   Phones use a sparser grove (21px grid, 70%, smaller trees) and grow it in a wave, spring left to winter right.
 - **thread** (`src/scripts/thread.ts`, Threadwave from the flower-bed embroidery experiments): a curling sea of satin
   threads and french knots on cream paper, sewn onto a persistent fabric canvas wherever the cursor lingers. Stitches
