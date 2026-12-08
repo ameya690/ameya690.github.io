@@ -53,14 +53,14 @@ const rev = (s: string) => [...s].reverse().join('');
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" as="image" href={posterImg.src} />
     <script is:inline>
-      // ?hero=landscape|thread|tiles|cave overrides the configured hero for this tab, for comparing the two.
+      // ?hero=seasons|landscape|thread|tiles|cave overrides the configured hero for this tab, for comparing the two.
       (function () {
         var h = new URLSearchParams(location.search).get('hero');
         try {
           if (h) sessionStorage.setItem('hero', h);
           else h = sessionStorage.getItem('hero');
         } catch (e) {}
-        if (['cave', 'tiles', 'thread', 'landscape'].indexOf(h) >= 0) document.documentElement.dataset.hero = h;
+        if (['cave', 'tiles', 'thread', 'landscape', 'seasons'].indexOf(h) >= 0) document.documentElement.dataset.hero = h;
       })();
     </script>
     <script is:inline>

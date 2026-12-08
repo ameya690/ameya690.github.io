@@ -8,13 +8,14 @@ export const site = {
   welcome: ['Welcome to my cave, fellow traveller.', 'Know more about me'],
   /**
    * What fills the hero area:
+   * - 'seasons': a dense grove whose trees grow under the cursor, in the season of where it is
    * - 'landscape': Stitched landscape, ridges, a river and blossoming trees embroidered under the cursor
    * - 'thread': Threadwave, a curling sea embroidered under the cursor
    * - 'tiles': Moroccan tiles that lay themselves under the cursor
    * - 'cave': the looping cave video
    * Add ?hero=<name> to any URL to try another one.
    */
-  hero: 'landscape' as 'landscape' | 'thread' | 'tiles' | 'cave',
+  hero: 'seasons' as 'seasons' | 'landscape' | 'thread' | 'tiles' | 'cave',
   email: 'ameya.panchpor@gmail.com',
   resume: '/resume.pdf',
   links: [

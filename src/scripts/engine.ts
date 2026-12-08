@@ -3,6 +3,7 @@
 // cards flipping on desktop, a sheet turning in on phones. URLs, Back and Esc behave like normal pages.
 import { Field } from './field';
 import { applyCssVars, geometry, panelLeft, type Geometry } from './grid';
+import { Seasons } from './seasons';
 import type { Surface } from './surface';
 import { Embroidery, landscape, threadwave } from './thread';
 import { TileBed } from './tiles';
@@ -29,6 +30,7 @@ const saveData = (navigator as Navigator & { connection?: { saveData?: boolean }
 const heroTiles = root.dataset.hero !== 'cave';
 const makeSurface = (phone = false): Surface => {
   if (root.dataset.hero === 'tiles') return phone ? new TileBed(0, 70) : new TileBed();
+  if (root.dataset.hero === 'seasons') return new Seasons();
   return new Embroidery(root.dataset.hero === 'landscape' ? landscape : threadwave);
 };
 

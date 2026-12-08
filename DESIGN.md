@@ -20,8 +20,13 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 
 ## Hero: tiles or cave
 
-- `site.hero` in `src/data/site.ts` picks what fills the hero area; `?hero=landscape|thread|tiles|cave` overrides it for the tab.
+- `site.hero` in `src/data/site.ts` picks what fills the hero area; `?hero=seasons|landscape|thread|tiles|cave` overrides it for the tab.
   Interactive heroes implement `Surface` (`src/scripts/surface.ts`), so the flip engine can turn any of them into a panel.
+- **seasons** (`src/scripts/seasons.ts`, Seasons from the flower-bed experiments, made denser): a grove of small
+  trees on a jittered 15px grid (the original was 26px, half empty), with fuller two-blob canopies. Trees grow under
+  the cursor, and the cursor's position across the hero sets their season: spring blossom, summer green, autumn
+  colour with falling leaves, winter bare branches and snow. Click keeps trees in their season; double-click lets go.
+  Phones grow the whole grove in a wave, spring on the left through winter on the right.
 - **thread** (`src/scripts/thread.ts`, Threadwave from the flower-bed embroidery experiments): a curling sea of satin
   threads and french knots on cream paper, sewn onto a persistent fabric canvas wherever the cursor lingers. Stitches
   stay; double-click unpicks. The curls scale with the hero's height (the original was tuned for 240px); the threads don't.
