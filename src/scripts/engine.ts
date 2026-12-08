@@ -4,7 +4,7 @@
 import { Field } from './field';
 import { applyCssVars, geometry, panelLeft, type Geometry } from './grid';
 import { Seasons } from './seasons';
-import { getSound } from './sound';
+import { getSound, type PanelMove, type SeasonsListener } from './sound';
 import type { Surface } from './surface';
 import { Embroidery, landscape, threadwave } from './thread';
 import { TileBed } from './tiles';
@@ -33,12 +33,14 @@ const makeSurface = (phone = false): Surface => {
   if (root.dataset.hero === 'tiles') return phone ? new TileBed(0, 70) : new TileBed();
   if (root.dataset.hero === 'seasons') {
     const s = phone ? new Seasons({ spacing: 21, density: 0.7, scale: 0.85 }) : new Seasons();
-    s.listener = getSound(reducedQuery.matches);
+    s.listener = sound = getSound(reducedQuery.matches);
     return s;
   }
   return new Embroidery(root.dataset.hero === 'landscape' ? landscape : threadwave);
 };
 
+/** The Seasons soundscape, when that hero is showing. */
+let sound: SeasonsListener | null = null;
 let g: Geometry = geometry();
 let field: Field | null = null;
 let current = readPanel(document, location.pathname);
@@ -222,6 +224,14 @@ async function desktopTransition(prev: PanelState, next: PanelState, mine: numbe
   const swap =
     prev.level > 0 && next.level > 0 && (prev.section !== next.section || prev.level === next.level);
   const duration = field!.transition(panelLeft(g, next.level), swap);
+  if (sound) {
+    // The wave runs right to left as a panel opens or grows, left to right as it shrinks or closes.
+    const lp = panelLeft(g, prev.level), ln = panelLeft(g, next.level);
+    const kind: PanelMove = next.level === 0 ? 'close' : prev.level === 0 ? 'open' : swap ? 'swap' : next.level > prev.level ? 'deeper' : 'up';
+    const pan = (cellX: number) => (((g.ox + cellX * g.cell) / innerWidth) * 2 - 1) * 0.8;
+    const [a, b] = kind === 'swap' ? [g.x1, Math.min(lp, ln)] : [lp, ln];
+    sound.transition(kind, duration, swap ? g.x1 - Math.min(lp, ln) : Math.abs(lp - ln), pan(a), pan(b), reducedQuery.matches);
+  }
   inner.getAnimations().forEach((a) => a.cancel());
 
   if (prev.level > 0) await fade(inner, 0, 140);
@@ -256,6 +266,14 @@ async function mobileTransition(prev: PanelState, next: PanelState, mine: number
   const flat = 'perspective(1400px) rotateY(0deg)';
   const away = reduced ? flat : 'perspective(1400px) rotateY(-90deg)';
 
+  sound?.transition(
+    next.level === 0 ? 'close' : prev.level === 0 ? 'open' : next.level > prev.level ? 'deeper' : prev.level > next.level ? 'up' : 'swap',
+    reduced ? 200 : 420,
+    prev.level === 0 || next.level === 0 ? 8 : 0,
+    next.level === 0 ? -0.6 : 0.6,
+    next.level === 0 ? 0.6 : -0.6,
+    reduced,
+  );
   if (next.level === 0) {
     panel.getAnimations().forEach((a) => a.cancel());
     await panel

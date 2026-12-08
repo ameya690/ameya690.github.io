@@ -16,7 +16,13 @@ export interface SeasonsListener {
   grove(mix: number[]): void;
   /** A tree finished growing: height 0..1, x across the hero 0..1, its season. */
   grown(height: number, x: number, s: number): void;
+  /**
+   * A panel transition: the flip wave crosses `cols` columns in `ms`, from pan position `from` to `to`
+   * (-1 left … 1 right). `reduced`: a crossfade, not a wave.
+   */
+  transition(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced?: boolean): void;
 }
+export type PanelMove = 'open' | 'close' | 'deeper' | 'up' | 'swap';
 
 const KEY = 'sound';
 const LEVEL = 0.55;
@@ -48,8 +54,13 @@ class Soundscape implements SeasonsListener {
   private duck!: GainNode;
   private dry!: GainNode;
   private wet!: GainNode;
+  /** Panel sounds skip the duck (it would swallow them as the panel opens). */
+  private uiDry!: GainNode;
+  private uiWet!: GainNode;
+  private bus: 'bed' | 'ui' = 'bed';
   /** Continuous bed layers, by season. */
   private beds: (GainNode | null)[] = [];
+  private noise: AudioBuffer | null = null;
   private on = false;
   private cursorSeason: number | null = null;
   private mix = [0, 0, 0, 0];
@@ -101,7 +112,7 @@ class Soundscape implements SeasonsListener {
     this.master.gain.cancelScheduledValues(t);
     this.master.gain.setValueAtTime(this.master.gain.value, t);
     this.master.gain.linearRampToValueAtTime(on ? LEVEL : 0, t + (on ? 2 : 0.6));
-    if (on && !this.timer) this.timer = window.setInterval(() => this.tick(), 120);
+    if (on && !this.timer) this.timer = window.setInterval(() => this.update(), 120);
     if (!on) {
       clearInterval(this.timer);
       this.timer = 0;
@@ -129,8 +140,16 @@ class Soundscape implements SeasonsListener {
     this.wet.gain.value = 0.6;
     this.wet.connect(verb);
     verb.connect(this.duck);
+    this.uiDry = ctx.createGain();
+    this.uiDry.connect(this.master);
+    const uiVerb = ctx.createConvolver();
+    uiVerb.buffer = verb.buffer;
+    this.uiWet = ctx.createGain();
+    this.uiWet.gain.value = 0.6;
+    this.uiWet.connect(uiVerb);
+    uiVerb.connect(this.master);
 
-    const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const noise = (this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate));
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     const noiseSrc = () => {
@@ -252,10 +271,10 @@ class Soundscape implements SeasonsListener {
     env.gain.setValueAtTime(0, at);
     env.gain.linearRampToValueAtTime(o.gain ?? 0.1, at + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
-    env.connect(this.dry);
+    env.connect(this.bus === 'ui' ? this.uiDry : this.dry);
     const s = ctx.createGain();
     s.gain.value = o.send ?? 0.4;
-    env.connect(s).connect(this.wet);
+    env.connect(s).connect(this.bus === 'ui' ? this.uiWet : this.wet);
     for (const [ratio, g] of [[1, 1], ...(o.partials ?? [])] as [number, number][]) {
       const osc = ctx.createOscillator();
       osc.type = o.type ?? 'sine';
@@ -268,15 +287,82 @@ class Soundscape implements SeasonsListener {
     }
   }
 
-  private musicBox(n: number, gain = 0.05) {
-    this.tone(midi(n), { type: 'sine', decay: 1.4, gain, send: 0.35, partials: [[2, 0.25], [3, 0.08]] });
+  private musicBox(n: number, gain = 0.05, at?: number) {
+    this.tone(midi(n), { at, type: 'sine', decay: 1.4, gain, send: 0.35, partials: [[2, 0.25], [3, 0.08]] });
   }
-  private bell(n: number, gain = 0.04) {
+  private bell(n: number, gain = 0.04, at?: number) {
     // Inharmonic partials make it glassy.
-    this.tone(midi(n), { decay: 4, gain, send: 0.9, partials: [[2.76, 0.35], [5.4, 0.15], [8.93, 0.06]] });
+    this.tone(midi(n), { at, decay: 4, gain, send: 0.9, partials: [[2.76, 0.35], [5.4, 0.15], [8.93, 0.06]] });
   }
-  private pluck(n: number, gain = 0.06) {
-    this.tone(midi(n), { type: 'triangle', decay: 0.9, gain, send: 0.45, partials: [[2, 0.3]] });
+  private pluck(n: number, gain = 0.06, at?: number) {
+    this.tone(midi(n), { at, type: 'triangle', decay: 0.9, gain, send: 0.45, partials: [[2, 0.3]] });
+  }
+  /** A note in season k's voice. */
+  private voice(k: number, n: number, gain: number, at?: number) {
+    if (k === 0) this.musicBox(n, gain * 0.9, at);
+    else if (k === 3) this.bell(n, gain * 0.6, at);
+    else this.pluck(n, gain, at);
+  }
+
+  /** One card turning over: a short band of noise with a little body, placed in the stereo field. */
+  private tick(at: number, pan: number, gain: number) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1700 + Math.random() * 1600;
+    band.Q.value = 1.1;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(gain, at + 0.002);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    src.connect(band).connect(env).connect(p);
+    p.connect(this.uiDry);
+    const s = ctx.createGain();
+    s.gain.value = 0.25;
+    p.connect(s).connect(this.uiWet);
+    src.start(at, Math.random() * 1.5, 0.06);
+    // the card's body: a soft low flap
+    this.tone(150 + Math.random() * 40, { at, attack: 0.003, decay: 0.05, gain: gain * 0.3, send: 0 });
+  }
+
+  transition(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced = false) {
+    const ctx = this.ctx;
+    if (!this.on || !ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime + 0.01;
+    this.bus = 'ui';
+    try {
+      this.panelSounds(kind, ms, cols, from, to, reduced, now);
+    } finally {
+      this.bus = 'bed';
+    }
+  }
+
+  private panelSounds(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced: boolean, now: number) {
+    // The panel's voice is the season the visitor has been in most recently.
+    const k = this.weights.indexOf(Math.max(...this.weights));
+    const sc = SCALES[Math.max(0, k)];
+    if (!reduced && cols > 0) {
+      const n = Math.max(4, Math.min(24, cols));
+      const span = (ms * 0.8) / 1000;
+      for (let i = 0; i < n; i++) {
+        const u = n === 1 ? 0 : i / (n - 1);
+        this.tick(now + u * span + Math.random() * 0.012, from + (to - from) * u, kind === 'close' ? 0.035 : 0.05);
+      }
+    }
+    // A short phrase as the panel settles: rising to open, falling to close, stepping down to go deeper.
+    const at = now + (reduced ? 0 : (ms * 0.6) / 1000);
+    const phrase: Record<PanelMove, number[]> = {
+      open: [1, 3],
+      deeper: [4, 2, 0],
+      up: [0, 2],
+      close: [3, 1],
+      swap: [2],
+    };
+    phrase[kind].forEach((idx, i) => this.voice(Math.max(0, k), sc[Math.min(sc.length - 1, idx)], kind === 'close' ? 0.035 : 0.05, at + i * 0.11));
   }
   private cricket(gain = 0.012) {
     const t = this.ctx!.currentTime;
@@ -308,7 +394,7 @@ class Soundscape implements SeasonsListener {
   }
 
   /** Every 120ms: move the beds towards the target mix and maybe play an event. */
-  private tick() {
+  private update() {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const total = this.mix.reduce((a, b) => a + b, 0);
