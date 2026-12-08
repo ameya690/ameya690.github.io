@@ -92,8 +92,8 @@ export class Seasons implements Surface {
   private scale: number;
 
   constructor(opts: SeasonsOptions = {}) {
-    this.spacing = opts.spacing ?? 17;
-    this.density = opts.density ?? 0.8;
+    this.spacing = opts.spacing ?? 19;
+    this.density = opts.density ?? 0.75;
     this.scale = opts.scale ?? 1;
   }
 

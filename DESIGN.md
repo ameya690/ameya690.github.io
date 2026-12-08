@@ -23,7 +23,7 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 - `site.hero` in `src/data/site.ts` picks what fills the hero area; `?hero=seasons|landscape|thread|tiles|cave` overrides it for the tab.
   Interactive heroes implement `Surface` (`src/scripts/surface.ts`), so the flip engine can turn any of them into a panel.
 - **seasons** (`src/scripts/seasons.ts`, Seasons from the flower-bed experiments, made denser): a grove of small
-  trees on a jittered 17px grid, 80% planted (the original was 26px, half empty), with fuller two-blob canopies. Trees grow where
+  trees on a jittered 19px grid, 75% planted (the original was 26px, half empty), with fuller two-blob canopies. Trees grow where
   the cursor passes and stay; the cursor's position across the hero sets the season of the trees under it, and each
   tree keeps the season it had when the cursor left. Spring blossom with drifting petals, summer green with fireflies,
   autumn colour with falling leaves, winter bare branches with snow. Double-click clears.
