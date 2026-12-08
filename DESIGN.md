@@ -90,7 +90,7 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 
 ## Palette and type
 
-- Sampled from the video: background `#0f0d0b`, surface `#16130f`, limestone text `#f1e6d2`, sun accent `#e39a4f`, ochre `#c46a2e`.
+- Sampled from the video: background `#0f0d0b`, surface `#16130f`, column card `#120b05` (a very dark brown), limestone text `#f1e6d2`, sun accent `#e39a4f`, ochre `#c46a2e`.
 - Newsreader for the name and headings; Inter for everything else.
 
 ## Where content lives

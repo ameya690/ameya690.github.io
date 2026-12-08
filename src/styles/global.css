@@ -6,6 +6,7 @@
   /* Sampled from the video: cave-mouth stone, limestone, the sun, the ochre hand prints. */
   --bg: #0f0d0b;
   --surface: #16130f;
+  --column: #120b05; /* the name-and-sections card: a very dark brown */
   --text: #f1e6d2;
   --muted: #a3967f;
   --faint: #3a332a;
@@ -151,7 +152,7 @@ a:hover {
   flex-direction: column;
   gap: 28px;
   padding: 26px 24px 22px;
-  background: var(--surface);
+  background: var(--column);
 }
 #column header {
   display: grid;
@@ -528,6 +529,7 @@ html:not([data-level='0']) #welcome {
   #column {
     min-height: 60vh;
     margin: 16px;
+    background: var(--column);
   }
   #panel {
     position: fixed;
