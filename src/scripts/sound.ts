@@ -20,7 +20,8 @@ export interface SeasonsListener {
    * A panel transition: the flip wave crosses `cols` columns in `ms`, from pan position `from` to `to`
    * (-1 left … 1 right). `reduced`: a crossfade, not a wave.
    */
-  transition(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced?: boolean): void;
+  /** `delay` (ms) schedules the riffle that far ahead. */
+  transition(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced?: boolean, delay?: number): void;
 }
 export type PanelMove = 'open' | 'close' | 'deeper' | 'up' | 'swap';
 
@@ -322,10 +323,10 @@ class Soundscape implements SeasonsListener {
     this.tone(150 + Math.random() * 40, { at, attack: 0.003, decay: 0.05, gain: gain * 0.3, send: 0 });
   }
 
-  transition(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced = false) {
+  transition(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced = false, delay = 0) {
     const ctx = this.ctx;
     if (!this.on || !ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime + 0.01;
+    const now = ctx.currentTime + 0.01 + delay / 1000;
     this.bus = 'ui';
     try {
       this.panelSounds(kind, ms, cols, from, to, reduced, now);

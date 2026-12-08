@@ -11,6 +11,8 @@ const CELL_MS = 250; // one cell's flip
 const SPREAD_MS = 450; // first cell to last cell starting, so a whole wave takes ~700ms
 const JITTER_MS = 60; // per-cell randomness so the wave front isn't a ruler-straight line
 const FADE_MS = 200; // prefers-reduced-motion: crossfade instead of flipping
+const BACK_CELL_MS = 150; // switching panels: the old one rolls back quickly first
+const BACK_SPREAD_MS = 200;
 const PEEK_COLS = 2;
 const PEEK_ANGLE = (15 * Math.PI) / 180;
 
@@ -22,6 +24,8 @@ interface Flip {
   start: number;
   dur: number;
   fade: boolean;
+  /** Runs once this flip finishes (a swap: roll back, then open). */
+  next?: Flip;
 }
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -45,6 +49,8 @@ export class Field {
   private poster = new Image();
   private colors = { bg: '', surface: '' };
   private last = 0;
+  /** ms from the last transition() call until its opening wave starts (non-zero only for swaps). */
+  lead = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -82,14 +88,17 @@ export class Field {
 
   /**
    * Animate to a panel occupying cells x ≥ left. Cells joining the panel flip in a wave that starts at
-   * the right and travels left; cells leaving it flip back in the reverse order. With `swap`, cells that
-   * stay in the panel flip over too (the content behind them is changing). Returns the duration in ms.
+   * the right and travels left; cells leaving it flip back in the reverse order. With `swap` (the content
+   * is changing), the whole current panel first rolls back quickly, left to right, and then the new one
+   * flips open. Returns the duration in ms.
    */
   transition(left: number, swap: boolean): number {
     const now = performance.now();
     // An interrupted flip settles on whichever face it was showing.
     for (const [i, f] of this.flips) this.faces[i] = (now - f.start) / f.dur >= 0.5 ? f.to : f.from;
     this.flips.clear();
+    this.lead = 0;
+    if (swap && !this.reduced) return this.swap(left, now);
 
     const changed: { x: number; y: number; i: number; from: Face; to: Face }[] = [];
     this.each((x, y, i) => {
@@ -120,6 +129,39 @@ export class Field {
     const frac = (n: number, s: { min: number; max: number }) => (s.max === s.min ? 0 : n / (s.max - s.min));
     schedule(inbound, (x, s) => frac(s.max - x, s)); // right → left
     schedule(outbound, (x, s) => frac(x - s.min, s)); // left → right (opening, played backwards)
+    this.request();
+    return total;
+  }
+
+  /** Roll every panel cell back to the cave (left → right, fast), then open the new panel (right → left). */
+  private swap(left: number, now: number): number {
+    let min = Infinity, max = -Infinity, omin = Infinity, omax = -Infinity;
+    this.each((x, _y, i) => {
+      if (this.faces[i]) (min = Math.min(min, x)), (max = Math.max(max, x));
+      if (x >= left) (omin = Math.min(omin, x)), (omax = Math.max(omax, x));
+    });
+    const frac = (n: number, a: number, b: number) => (b === a ? 0 : n / (b - a));
+    let back = 0;
+    const closing = new Map<number, Flip>();
+    this.each((x, y, i) => {
+      if (!this.faces[i]) return;
+      const delay = frac(x - min, min, max) * BACK_SPREAD_MS + hash(x, y) * JITTER_MS * 0.5;
+      closing.set(i, { from: 1, to: 0, start: now + delay, dur: BACK_CELL_MS, fade: false });
+      back = Math.max(back, delay + BACK_CELL_MS);
+    });
+    const lead = closing.size ? back : 0;
+    let total = lead;
+    this.each((x, y, i) => {
+      if (x < left) return;
+      const delay = lead + frac(omax - x, omin, omax) * SPREAD_MS + hash(x, y) * JITTER_MS;
+      const opening: Flip = { from: 0, to: 1, start: now + delay, dur: CELL_MS, fade: false };
+      const first = closing.get(i);
+      if (first) first.next = opening;
+      else this.flips.set(i, opening);
+      total = Math.max(total, delay + CELL_MS);
+    });
+    for (const [i, f] of closing) this.flips.set(i, f);
+    this.lead = lead;
     this.request();
     return total;
   }
@@ -224,11 +266,15 @@ export class Field {
     this.each((x, y, i) => {
       const px = g.ox + x * cell;
       const py = g.oy + y * cell;
-      const f = this.flips.get(i);
+      let f = this.flips.get(i);
       let u = f ? (now - f.start) / f.dur : 1;
       if (f && u >= 1) {
         this.faces[i] = f.to;
-        this.flips.delete(i);
+        if (f.next) {
+          f = f.next;
+          this.flips.set(i, f);
+          u = (now - f.start) / f.dur;
+        } else this.flips.delete(i);
       }
       if (!f || u >= 1) {
         if (this.faces[i]) {

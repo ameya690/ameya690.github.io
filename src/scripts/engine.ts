@@ -229,8 +229,15 @@ async function desktopTransition(prev: PanelState, next: PanelState, mine: numbe
     const lp = panelLeft(g, prev.level), ln = panelLeft(g, next.level);
     const kind: PanelMove = next.level === 0 ? 'close' : prev.level === 0 ? 'open' : swap ? 'swap' : next.level > prev.level ? 'deeper' : 'up';
     const pan = (cellX: number) => (((g.ox + cellX * g.cell) / innerWidth) * 2 - 1) * 0.8;
-    const [a, b] = kind === 'swap' ? [g.x1, Math.min(lp, ln)] : [lp, ln];
-    sound.transition(kind, duration, swap ? g.x1 - Math.min(lp, ln) : Math.abs(lp - ln), pan(a), pan(b), reducedQuery.matches);
+    const lead = field!.lead;
+    if (kind === 'swap' && lead) {
+      // The old panel rolls back (left → right), then the new one opens (right → left).
+      sound.transition('close', lead, g.x1 - lp, pan(lp), pan(g.x1), reducedQuery.matches);
+      sound.transition('open', duration - lead, g.x1 - ln, pan(g.x1), pan(ln), reducedQuery.matches, lead);
+    } else {
+      const [a, b] = kind === 'swap' ? [g.x1, Math.min(lp, ln)] : [lp, ln];
+      sound.transition(kind, duration, swap ? g.x1 - Math.min(lp, ln) : Math.abs(lp - ln), pan(a), pan(b), reducedQuery.matches);
+    }
   }
   inner.getAnimations().forEach((a) => a.cancel());
 
@@ -249,8 +256,9 @@ async function desktopTransition(prev: PanelState, next: PanelState, mine: numbe
 
   root.dataset.level = String(next.level);
   applyPanel(next);
-  // Text arrives just behind the wave.
-  await fade(inner, 1, 320, Math.max(0, duration * 0.7 - (prev.level > 0 ? 140 : 0)));
+  // Text arrives just behind the wave (for a swap, the opening wave after the roll back).
+  const lead = field!.lead;
+  await fade(inner, 1, 320, Math.max(0, lead + (duration - lead) * 0.7 - (prev.level > 0 ? 140 : 0)));
 }
 
 async function mobileTransition(prev: PanelState, next: PanelState, mine: number) {

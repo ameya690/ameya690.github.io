@@ -36,7 +36,8 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
   glass bells; the grove's mix when the cursor is elsewhere); each tree that finishes growing plays a note from its
   season's scale, pitched by height (off with reduced motion); fireflies ping and snow chimes in proportion to the
   grove. Everything is in C major / A minor. Ducked while a panel is open, suspended in hidden tabs.
-  Panel transitions: a riffle of card ticks (one per column that flips) panned along with the wave; no tones. They skip
+  Panel transitions: a riffle of card ticks (one per column that flips) panned along with the wave (a switch is two
+  riffles: roll back, then open); no tones. They skip
   the duck. (Reduced motion: silent, as the flip is a crossfade.)
 - **thread** (`src/scripts/thread.ts`, Threadwave from the flower-bed embroidery experiments): a curling sea of satin
   threads and french knots on cream paper, sewn onto a persistent fabric canvas wherever the cursor lingers. Stitches
@@ -58,7 +59,8 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 - **Level 3** (`/work/<id>`, `/projects/<slug>`): grows left to meet the column. Case-study layout: facts and stack on the left, write-up on the right.
 - **Flip**: each cell is a card (front: its slice of the video; back: panel colour) turning about its vertical axis.
   Opening is a wave from right to left (~700ms total, 250ms per cell); closing plays it backwards.
-  Going deeper or back up flips only the cells that join or leave; switching sections or sibling pages re-flips every panel cell.
+  Going deeper or back up flips only the cells that join or leave. Switching sections or sibling pages first rolls the
+  current panel back quickly (left to right, ~350ms), then the new one flips open as usual.
   Panel text fades in just behind the wave.
 - **Peek**: while nothing is open, hovering a column link turns the two rightmost cave columns 15°.
 - `prefers-reduced-motion`: the flip becomes a 200ms crossfade, and the video stays on its poster frame (as it also does with Save-Data).
