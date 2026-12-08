@@ -297,13 +297,6 @@ class Soundscape implements SeasonsListener {
   private pluck(n: number, gain = 0.06, at?: number) {
     this.tone(midi(n), { at, type: 'triangle', decay: 0.9, gain, send: 0.45, partials: [[2, 0.3]] });
   }
-  /** A note in season k's voice. */
-  private voice(k: number, n: number, gain: number, at?: number) {
-    if (k === 0) this.musicBox(n, gain * 0.9, at);
-    else if (k === 3) this.bell(n, gain * 0.6, at);
-    else this.pluck(n, gain, at);
-  }
-
   /** One card turning over: a short band of noise with a little body, placed in the stereo field. */
   private tick(at: number, pan: number, gain: number) {
     const ctx = this.ctx!;
@@ -341,28 +334,15 @@ class Soundscape implements SeasonsListener {
     }
   }
 
+  /** Just the cards turning: one tick per column that flips, panned along with the wave. */
   private panelSounds(kind: PanelMove, ms: number, cols: number, from: number, to: number, reduced: boolean, now: number) {
-    // The panel's voice is the season the visitor has been in most recently.
-    const k = this.weights.indexOf(Math.max(...this.weights));
-    const sc = SCALES[Math.max(0, k)];
-    if (!reduced && cols > 0) {
-      const n = Math.max(4, Math.min(24, cols));
-      const span = (ms * 0.8) / 1000;
-      for (let i = 0; i < n; i++) {
-        const u = n === 1 ? 0 : i / (n - 1);
-        this.tick(now + u * span + Math.random() * 0.012, from + (to - from) * u, kind === 'close' ? 0.035 : 0.05);
-      }
+    if (reduced || cols <= 0) return;
+    const n = Math.max(4, Math.min(24, cols));
+    const span = (ms * 0.8) / 1000;
+    for (let i = 0; i < n; i++) {
+      const u = n === 1 ? 0 : i / (n - 1);
+      this.tick(now + u * span + Math.random() * 0.012, from + (to - from) * u, kind === 'close' ? 0.035 : 0.05);
     }
-    // A short phrase as the panel settles: rising to open, falling to close, stepping down to go deeper.
-    const at = now + (reduced ? 0 : (ms * 0.6) / 1000);
-    const phrase: Record<PanelMove, number[]> = {
-      open: [1, 3],
-      deeper: [4, 2, 0],
-      up: [0, 2],
-      close: [3, 1],
-      swap: [2],
-    };
-    phrase[kind].forEach((idx, i) => this.voice(Math.max(0, k), sc[Math.min(sc.length - 1, idx)], kind === 'close' ? 0.035 : 0.05, at + i * 0.11));
   }
   private cricket(gain = 0.012) {
     const t = this.ctx!.currentTime;

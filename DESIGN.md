@@ -36,8 +36,8 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
   glass bells; the grove's mix when the cursor is elsewhere); each tree that finishes growing plays a note from its
   season's scale, pitched by height (off with reduced motion); fireflies ping and snow chimes in proportion to the
   grove. Everything is in C major / A minor. Ducked while a panel is open, suspended in hidden tabs.
-  Panel transitions: a riffle of card ticks (one per column that flips) panned along with the wave, then a short phrase
-  in the current season's voice: rising to open, stepping down to go deeper, falling to close. These skip the duck.
+  Panel transitions: a riffle of card ticks (one per column that flips) panned along with the wave; no tones. They skip
+  the duck. (Reduced motion: silent, as the flip is a crossfade.)
 - **thread** (`src/scripts/thread.ts`, Threadwave from the flower-bed embroidery experiments): a curling sea of satin
   threads and french knots on cream paper, sewn onto a persistent fabric canvas wherever the cursor lingers. Stitches
   stay; double-click unpicks. The curls scale with the hero's height (the original was tuned for 240px); the threads don't.
