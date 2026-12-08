@@ -30,6 +30,12 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
   Trees turn towards the cursor's season fastest at its centre, so sweeps leave gradients, not discs. All trees live
   on an 80px-chunked still layer; a chunk is redrawn whole (back to front) the frame a tree in it changes.
   Phones use a sparser grove (21px grid, 70%, smaller trees) and grow it in a wave, spring left to winter right.
+  **Sound** (`src/scripts/sound.ts`, all synthesised with Web Audio, no files): off until the "♪ Sound" toggle is
+  pressed (browsers need a click; the choice is remembered and resumes at the next click or key press). A bed per
+  season crossfades with the cursor (spring music box and breeze, summer drone and crickets, autumn pad, winter wind and
+  glass bells; the grove's mix when the cursor is elsewhere); each tree that finishes growing plays a note from its
+  season's scale, pitched by height (off with reduced motion); fireflies ping and snow chimes in proportion to the
+  grove. Everything is in C major / A minor. Ducked while a panel is open, suspended in hidden tabs.
 - **thread** (`src/scripts/thread.ts`, Threadwave from the flower-bed embroidery experiments): a curling sea of satin
   threads and french knots on cream paper, sewn onto a persistent fabric canvas wherever the cursor lingers. Stitches
   stay; double-click unpicks. The curls scale with the hero's height (the original was tuned for 240px); the threads don't.

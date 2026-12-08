@@ -8,6 +8,7 @@
 // back to front) in the frame any tree in it grows or changes season, so overlaps are always right and
 // nothing is drawn twice. Every frame the scene is the still layer plus particles. The flip engine draws
 // each 40px hero cell as a slice of the scene.
+import type { SeasonsListener } from './sound';
 import type { Surface } from './surface';
 
 type Ctx = CanvasRenderingContext2D;
@@ -65,6 +66,9 @@ function ramp(stops: string[], t: number) {
 export class Seasons implements Surface {
   readonly hint = 'Move across for the seasons · double-click to clear';
   touched = false;
+  /** Told about seasons and growth, for the soundscape. */
+  listener: SeasonsListener | null = null;
+  private mixAt = 0;
   private trees: Tree[] = [];
   private scene = document.createElement('canvas');
   private sc = this.scene.getContext('2d')!;
@@ -189,6 +193,9 @@ export class Seasons implements Surface {
     this.hadCursor = !!cursor;
     const cur = Math.max(0, this.sea);
     const cell = this.cell;
+    const L = this.listener;
+    L?.season(cursor ? cur : null);
+    const mix = [0, 0, 0, 0];
     for (const p of this.trees) {
       let changed = false;
       const d = cursor ? Math.hypot(p.x - cursor.x, p.y - cursor.y) : Infinity;
@@ -211,12 +218,19 @@ export class Seasons implements Surface {
       }
       const goal = p.kept ? 1 : 0;
       if (p.g !== goal) {
+        const was = p.g;
         const sp = (goal > p.g ? GROW : SHRINK) * k;
         p.g += Math.sign(goal - p.g) * Math.min(sp, Math.abs(goal - p.g));
         changed = true;
+        if (was < 1 && p.g >= 1) L?.grown(Math.min(1, p.h / (58 * this.scale)), p.x / this.W, p.sea);
       }
+      if (L && p.g > 0.01) for (let s = 0; s < 4; s++) mix[s] += w(p.sea, s) * p.g;
       if (changed) for (const id of p.chunks) this.dirty.add(id);
       if (p.g > 0.01 && p.emits && !this.reduced) busy = true; // particles
+    }
+    if (L && this.t - this.mixAt > 400) {
+      this.mixAt = this.t;
+      L.grove(mix.map((m) => m / Math.max(1, this.trees.length)));
     }
     busy ||= this.dirty.size > 0;
     if (busy) this.render(cursor ? cur : -1);

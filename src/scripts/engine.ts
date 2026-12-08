@@ -4,6 +4,7 @@
 import { Field } from './field';
 import { applyCssVars, geometry, panelLeft, type Geometry } from './grid';
 import { Seasons } from './seasons';
+import { getSound } from './sound';
 import type { Surface } from './surface';
 import { Embroidery, landscape, threadwave } from './thread';
 import { TileBed } from './tiles';
@@ -30,7 +31,11 @@ const saveData = (navigator as Navigator & { connection?: { saveData?: boolean }
 const heroTiles = root.dataset.hero !== 'cave';
 const makeSurface = (phone = false): Surface => {
   if (root.dataset.hero === 'tiles') return phone ? new TileBed(0, 70) : new TileBed();
-  if (root.dataset.hero === 'seasons') return phone ? new Seasons({ spacing: 21, density: 0.7, scale: 0.85 }) : new Seasons();
+  if (root.dataset.hero === 'seasons') {
+    const s = phone ? new Seasons({ spacing: 21, density: 0.7, scale: 0.85 }) : new Seasons();
+    s.listener = getSound(reducedQuery.matches);
+    return s;
+  }
   return new Embroidery(root.dataset.hero === 'landscape' ? landscape : threadwave);
 };
 
@@ -340,7 +345,7 @@ document.addEventListener('pointermove', (e) => {
 // Surfaces: click (tiles: keep the ones near the cursor), double-click (start over).
 if (heroTiles) {
   const onBed = (e: MouseEvent) =>
-    field && desktopQuery.matches && !(e.target as Element).closest('a, #column, #panel, #welcome') && inHero(e.clientX, e.clientY);
+    field && desktopQuery.matches && !(e.target as Element).closest('a, button, #column, #panel, #welcome') && inHero(e.clientX, e.clientY);
   document.addEventListener('click', (e) => onBed(e) && field!.pin(e.clientX, e.clientY));
   document.addEventListener('dblclick', (e) => onBed(e) && field!.clearPins());
 }
