@@ -3,6 +3,7 @@
 // motif that spins in. Leave and the tiles fade back to dots; click to keep them; double-click to clear.
 // The bed only tracks state and renders single cells; the caller decides where and how (flat, or
 // mid-flip as a panel card).
+import type { Surface } from './surface';
 
 type Ctx = CanvasRenderingContext2D;
 type Scheme = { bg: string; a: string; b: string; c: string; line: string };
@@ -225,7 +226,8 @@ const GROW = 0.035; // per 60fps frame, as in the original
 const SHRINK = 0.016;
 const DOT = 'rgba(241, 230, 210, 0.26)';
 
-export class TileBed {
+export class TileBed implements Surface {
+  readonly hint = 'Hover to lay tiles · click to keep · double-click to clear';
   private tiles: Tile[] = [];
   private cell = 40;
   private dpr = 1;

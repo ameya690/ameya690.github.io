@@ -1,11 +1,11 @@
 // The canvas over the hero area. It has two surfaces:
 // - video: untouched cells are transparent, so the real <video> shows through at full quality; the canvas
 //   only paints grid lines, panel cells, and cells mid-flip (front: that cell's slice of the video).
-// - tiles: every cell is a Moroccan tile from src/scripts/tiles.ts that lays itself under the cursor;
-//   mid-flip cards show the tile on the front.
+// - a Surface (src/scripts/surface.ts: Moroccan tiles, Threadwave): every cell is drawn by the surface,
+//   which reacts to the cursor; mid-flip cards show that cell on the front.
 // Either way a flipping cell is a card whose back is the panel colour.
 import type { Geometry } from './grid';
-import type { TileBed } from './tiles';
+import type { Surface } from './surface';
 
 const CELL_MS = 250; // one cell's flip
 const SPREAD_MS = 450; // first cell to last cell starting, so a whole wave takes ~700ms
@@ -50,8 +50,8 @@ export class Field {
     private canvas: HTMLCanvasElement,
     private video: HTMLVideoElement,
     private reduced: boolean,
-    /** When set, the hero is a tile bed instead of the video. */
-    private tiles: TileBed | null = null,
+    /** When set, the hero is drawn by this surface instead of the video. */
+    private surface: Surface | null = null,
   ) {
     this.ctx = canvas.getContext('2d')!;
     this.poster.src = video.poster;
@@ -65,7 +65,7 @@ export class Field {
     this.w = g.x1 - g.x0;
     this.faces = new Uint8Array(this.w * (g.y1 - g.y0));
     this.flips.clear();
-    this.tiles?.resize(this.w, g.y1 - g.y0, g.cell);
+    this.surface?.resize(this.w, g.y1 - g.y0, g.cell);
     const dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(innerWidth * dpr);
     this.canvas.height = Math.round(innerHeight * dpr);
@@ -135,21 +135,21 @@ export class Field {
     this.request();
   }
 
-  /** Tiles: keep the ones near a viewport point. */
+  /** Surface: a click at a viewport point. */
   pin(x: number, y: number) {
-    if (!this.tiles) return;
+    if (!this.surface) return;
     const { cell, ox, oy, x0, y0 } = this.g;
-    this.tiles.pin(x - (ox + x0 * cell), y - (oy + y0 * cell));
+    this.surface.pin(x - (ox + x0 * cell), y - (oy + y0 * cell));
     this.request();
   }
 
   clearPins() {
-    this.tiles?.clear();
+    this.surface?.clear();
     this.request();
   }
 
   get touched() {
-    return this.tiles?.touched ?? false;
+    return this.surface?.touched ?? false;
   }
 
   private each(fn: (x: number, y: number, i: number) => void) {
@@ -172,10 +172,10 @@ export class Field {
     const ry = g.oy + g.y0 * cell;
     const rw = this.w * cell;
     const rh = (g.y1 - g.y0) * cell;
-    const tiles = this.tiles;
-    // Tiles grow under the cursor, but not under the panel.
-    const growing = tiles
-      ? tiles.step(
+    const surface = this.surface;
+    // The surface reacts to the cursor, but not under the panel.
+    const growing = surface
+      ? surface.step(
           dt,
           this.cursor && { x: this.cursor.x - rx, y: this.cursor.y - ry },
           (i) => this.faces[i] === 1 || this.flips.has(i),
@@ -197,8 +197,8 @@ export class Field {
     const sy0 = (vh - rh / scale) / 2;
     /** The front of card i at (px, py), squashed to width dw starting at dx. */
     const front = (i: number, px: number, py: number, dx: number, dw: number) => {
-      if (tiles) {
-        tiles.draw(ctx, i, px + cell / 2, py + cell / 2, dw / (cell - 1));
+      if (surface) {
+        surface.draw(ctx, i, px + cell / 2, py + cell / 2, dw / (cell - 1));
         return;
       }
       if (!vw) return;
@@ -211,8 +211,8 @@ export class Field {
       for (let x = g.x0 + 1; x < g.x1; x++) ctx.fillRect(g.ox + x * cell - 1, ry, 1, rh);
       for (let y = g.y0 + 1; y < g.y1; y++) ctx.fillRect(rx, g.oy + y * cell - 1, rw, 1);
     };
-    if (!tiles) lines('rgba(15, 13, 11, 0.32)');
-    if (this.cursor && !this.reduced && !tiles) {
+    if (!surface) lines('rgba(15, 13, 11, 0.32)');
+    if (this.cursor && !this.reduced && !surface) {
       const { x, y } = this.cursor;
       const grad = ctx.createRadialGradient(x, y, 0, x, y, cell * 4);
       grad.addColorStop(0, 'rgba(15, 13, 11, 0.55)');
@@ -237,8 +237,8 @@ export class Field {
         } else if (this.peek > 0 && x >= g.x1 - PEEK_COLS) {
           busy = true;
           this.card(i, px, py, PEEK_ANGLE * this.peek, 0, front);
-        } else if (tiles) {
-          tiles.draw(ctx, i, px + cell / 2, py + cell / 2);
+        } else if (surface) {
+          surface.draw(ctx, i, px + cell / 2, py + cell / 2);
         }
         return;
       }
@@ -256,8 +256,8 @@ export class Field {
         if (f.from) {
           ctx.fillStyle = this.colors.surface;
           ctx.fillRect(px, py, cell, cell);
-        } else if (tiles) {
-          tiles.draw(ctx, i, px + cell / 2, py + cell / 2);
+        } else if (surface) {
+          surface.draw(ctx, i, px + cell / 2, py + cell / 2);
         }
         return;
       }

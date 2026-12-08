@@ -3,6 +3,8 @@
 // cards flipping on desktop, a sheet turning in on phones. URLs, Back and Esc behave like normal pages.
 import { Field } from './field';
 import { applyCssVars, geometry, panelLeft, type Geometry } from './grid';
+import type { Surface } from './surface';
+import { Threadwave } from './thread';
 import { TileBed } from './tiles';
 
 interface PanelState {
@@ -23,7 +25,10 @@ const canvas = document.getElementById('field') as HTMLCanvasElement;
 const desktopQuery = matchMedia('(min-width: 900px)');
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-const heroTiles = root.dataset.hero === 'tiles';
+// The hero is either the cave video or a surface that reacts to the cursor (see site.hero).
+const heroTiles = root.dataset.hero !== 'cave';
+const makeSurface = (phone = false): Surface =>
+  root.dataset.hero === 'tiles' ? (phone ? new TileBed(0, 70) : new TileBed()) : new Threadwave();
 
 let g: Geometry = geometry();
 let field: Field | null = null;
@@ -35,7 +40,9 @@ const cache = new Map<string, Promise<PanelState | null>>([[current.path, Promis
 
 function setupField() {
   if (desktopQuery.matches && !field) {
-    field = new Field(canvas, video, reducedQuery.matches, heroTiles ? new TileBed() : null);
+    const surface = heroTiles ? makeSurface() : null;
+    field = new Field(canvas, video, reducedQuery.matches, surface);
+    if (surface) document.getElementById('hint')!.textContent = surface.hint;
     root.classList.add('engine');
   }
   if (field) {
@@ -55,8 +62,8 @@ if (!heroTiles && !reducedQuery.matches && !saveData) {
   });
 }
 
-// Phones: the tiles get their own small bed in the 16:9 box. No hover there, so they lay themselves in
-// with a diagonal wave on load; tap to lay more after a double-tap clears them.
+// Phones: the surface gets its own small bed in the 16:9 box. No hover there, so it lays itself in with a
+// diagonal wave on load; after a double-tap clears it, taps lay it in again.
 const bedCanvas = document.getElementById('bed') as HTMLCanvasElement;
 let mobileBed: { resize(): void } | null = null;
 function setupMobileBed() {
@@ -64,7 +71,7 @@ function setupMobileBed() {
     mobileBed?.resize();
     return;
   }
-  const bed = new TileBed(0, 70);
+  const bed = makeSurface(true);
   const ctx = bedCanvas.getContext('2d')!;
   const CELL = 36;
   let cols = 0, rows = 0, ox = 0, oy = 0, raf = 0, last = 0;
@@ -326,7 +333,7 @@ document.addEventListener('pointermove', (e) => {
   if (field.touched) root.classList.add('touched');
 });
 
-// Tiles: click keeps the tiles near the cursor, double-click clears them.
+// Surfaces: click (tiles: keep the ones near the cursor), double-click (start over).
 if (heroTiles) {
   const onBed = (e: MouseEvent) =>
     field && desktopQuery.matches && !(e.target as Element).closest('a, #column, #panel, #welcome') && inHero(e.clientX, e.clientY);
