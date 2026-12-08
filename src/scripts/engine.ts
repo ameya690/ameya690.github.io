@@ -30,7 +30,7 @@ const saveData = (navigator as Navigator & { connection?: { saveData?: boolean }
 const heroTiles = root.dataset.hero !== 'cave';
 const makeSurface = (phone = false): Surface => {
   if (root.dataset.hero === 'tiles') return phone ? new TileBed(0, 70) : new TileBed();
-  if (root.dataset.hero === 'seasons') return new Seasons();
+  if (root.dataset.hero === 'seasons') return phone ? new Seasons({ spacing: 21, density: 0.7, scale: 0.85 }) : new Seasons();
   return new Embroidery(root.dataset.hero === 'landscape' ? landscape : threadwave);
 };
 

@@ -1,24 +1,36 @@
 // Seasons hero, ported from the flower-bed experiments: a dense grove of small trees on the dark
-// ground. Trees grow where the cursor is, and the cursor's position across the hero sets their season:
-// spring, summer, autumn and winter from left to right. A click keeps the trees under it in the season
-// they're in; a double-click lets them all go.
-// The grove is drawn onto an offscreen "scene" canvas each frame; the flip engine draws every 40px hero
-// cell as a slice of it.
+// ground. Trees grow where the cursor passes and stay. The cursor's position across the hero sets the
+// season of the trees under it: spring, summer, autumn and winter from left to right. A tree keeps the
+// season it had when the cursor left it. Each season has its own particles: petals, fireflies, falling
+// leaves, snow. Double-click clears the grove.
+//
+// Drawing: settled trees (grown, kept, not under the cursor) live on a "still" canvas, split into
+// 80px chunks that are redrawn a few at a time when a tree in them settles or wakes. Every frame the
+// scene is the still layer, plus the live trees under the cursor, plus particles. The flip engine draws
+// each 40px hero cell as a slice of the scene.
 import type { Surface } from './surface';
 
 type Ctx = CanvasRenderingContext2D;
 interface Blob { a: number; len: number; at: number; r: number; warm: number; dx: number; dy: number }
 interface Tree {
   x: number; y: number; h: number; size: number; tips: Blob[]; phase: number; fall: number; jitter: number;
-  g: number; sea: number; pinned: boolean; target: boolean; cell: number;
+  emits: boolean; g: number; sea: number; kept: boolean; target: boolean; baked: boolean; chunks: number[];
+}
+export interface SeasonsOptions {
+  /** Between tree sites, px. */
+  spacing?: number;
+  /** Share of sites that hold a tree. */
+  density?: number;
+  /** Tree size multiplier. */
+  scale?: number;
 }
 
-const SPACING = 15; // between tree sites, px (the original used 26 with half of them empty)
-const DENSITY = 0.9; // share of sites that hold a tree
 const RADIUS = 110; // hover reach, px
-const PIN_RADIUS = 70;
+const TAP_RADIUS = 70;
 const GROW = 0.04; // per 60fps frame
 const SHRINK = 0.015;
+const CHUNK = 80; // still-layer chunk, px
+const CHUNKS_PER_FRAME = 8;
 const NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const FOLIAGE = ['#f0bccb', '#5b8a58', '#d9722b', '#e8eef2'];
 const FOLIAGE_WARM = ['#5b8a58', '#b8432f', '#b8432f', '#e8eef2'];
@@ -52,16 +64,19 @@ function ramp(stops: string[], t: number) {
 }
 
 export class Seasons implements Surface {
-  readonly hint = 'Move across for the seasons · click to keep one · double-click to let go';
+  readonly hint = 'Move across for the seasons · double-click to clear';
   touched = false;
   private trees: Tree[] = [];
   private scene = document.createElement('canvas');
   private sc = this.scene.getContext('2d')!;
   /** The resting dots, drawn once. */
   private base = document.createElement('canvas');
-  /** Dots plus every kept (pinned, fully grown) tree, redrawn only when that set changes. */
+  /** Dots plus every settled tree. */
   private still = document.createElement('canvas');
-  private stillDirty = true;
+  private stc = this.still.getContext('2d')!;
+  private byChunk: Tree[][] = [];
+  private dirty = new Set<number>();
+  private ccols = 0;
   private cols = 0;
   private rows = 0;
   private cell = 40;
@@ -70,7 +85,17 @@ export class Seasons implements Surface {
   private H = 0;
   private t = 0;
   private sea = -1;
+  private hadCursor = false;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private spacing: number;
+  private density: number;
+  private scale: number;
+
+  constructor(opts: SeasonsOptions = {}) {
+    this.spacing = opts.spacing ?? 15;
+    this.density = opts.density ?? 0.9;
+    this.scale = opts.scale ?? 1;
+  }
 
   get length() {
     return this.cols * this.rows;
@@ -85,17 +110,18 @@ export class Seasons implements Surface {
       c.height = Math.round(this.H * this.dpr);
     }
     this.sc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.stc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.plant();
-    this.render();
+    this.render(-1);
   }
 
   /** Lay out the grove: a jittered grid, nearer (lower) trees drawn last so they overlap the ones behind. */
   private plant() {
-    const { W, H } = this;
-    const sc = Math.floor(W / SPACING);
-    const sr = Math.floor(H / SPACING);
-    const ox = (W - (sc - 1) * SPACING) / 2;
-    const oy = (H - (sr - 1) * SPACING) / 2;
+    const { W, H, spacing: sp } = this;
+    const sc = Math.floor(W / sp);
+    const sr = Math.floor(H / sp);
+    const ox = (W - (sc - 1) * sp) / 2;
+    const oy = (H - (sr - 1) * sp) / 2;
     this.trees = [];
     const bc = this.base.getContext('2d')!;
     bc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -104,13 +130,13 @@ export class Seasons implements Surface {
     for (let row = 0; row < sr; row++)
       for (let col = 0; col < sc; col++) {
         const r = rng(row * 7919 + col * 104729 + 17);
-        const x = ox + col * SPACING + (r() - 0.5) * SPACING * 0.7;
-        const y = oy + row * SPACING + (r() - 0.5) * SPACING * 0.7;
+        const x = ox + col * sp + (r() - 0.5) * sp * 0.7;
+        const y = oy + row * sp + (r() - 0.5) * sp * 0.7;
         bc.beginPath();
         bc.arc(x, y, 1, 0, Math.PI * 2);
         bc.fill();
-        if (r() > DENSITY || y < 30) continue;
-        const size = 1 + r() * 0.6;
+        if (r() > this.density || y < 30 * this.scale) continue;
+        const size = (1 + r() * 0.6) * this.scale;
         const h = Math.min(y - 14, (18 + r() * 20) * size);
         const n = 4 + Math.floor(r() * 3);
         const tips: Blob[] = [];
@@ -122,16 +148,28 @@ export class Seasons implements Surface {
           if (r() < 0.75)
             tips.push({ ...blob, r: blob.r * (0.55 + r() * 0.25), warm: r(), dx: (r() - 0.5) * 5 * size, dy: (r() - 0.6) * 5 * size });
         }
-        const cell = Math.min(this.rows - 1, Math.floor(y / this.cell)) * this.cols + Math.min(this.cols - 1, Math.floor(x / this.cell));
-        this.trees.push({ x, y, h, size, tips, phase: r() * Math.PI * 2, fall: r() * 40, jitter: 0.75 + r() * 0.5, g: 0, sea: 0, pinned: false, target: false, cell });
+        this.trees.push({
+          x, y, h, size, tips, phase: r() * Math.PI * 2, fall: r() * 40, jitter: 0.75 + r() * 0.5, emits: r() < 0.5,
+          g: 0, sea: 0, kept: false, target: false, baked: false, chunks: [],
+        });
       }
     this.trees.sort((a, b) => a.y - b.y);
-    this.stillDirty = true;
-  }
-
-  /** Kept trees don't change, so they live on the still layer instead of being redrawn every frame. */
-  private settled(p: Tree) {
-    return p.pinned && p.g >= 1;
+    // Bucket trees into every chunk their bounds touch (canopy up to ~30px either side, snow below).
+    this.ccols = Math.ceil(W / CHUNK);
+    const crows = Math.ceil(H / CHUNK);
+    this.byChunk = Array.from({ length: this.ccols * crows }, () => []);
+    for (const p of this.trees) {
+      const reach = 32 * p.size;
+      const c0 = Math.max(0, Math.floor((p.x - reach) / CHUNK)), c1 = Math.min(this.ccols - 1, Math.floor((p.x + reach) / CHUNK));
+      const r0 = Math.max(0, Math.floor((p.y - p.h - 20 * p.size) / CHUNK)), r1 = Math.min(crows - 1, Math.floor((p.y + 4 * p.size) / CHUNK));
+      for (let r = r0; r <= r1; r++)
+        for (let c = c0; c <= c1; c++) {
+          const id = r * this.ccols + c;
+          p.chunks.push(id);
+          this.byChunk[id].push(p);
+        }
+    }
+    this.dirty = new Set(this.byChunk.keys());
   }
 
   /** Cursor x → season, with a little pure spring and winter at either end. */
@@ -148,58 +186,71 @@ export class Seasons implements Surface {
       this.sea = this.sea < 0 ? goal : this.sea + (goal - this.sea) * (1 - 0.92 ** k);
       if (Math.abs(goal - this.sea) > 0.002) busy = true;
     }
+    if (cursor || this.hadCursor) busy = true; // the label appears and goes
+    this.hadCursor = !!cursor;
     const cur = Math.max(0, this.sea);
+    const cell = this.cell;
     for (const p of this.trees) {
-      p.target = !!cursor && !hidden(p.cell) && Math.hypot(p.x - cursor.x, p.y - cursor.y) < RADIUS * p.jitter;
-      if (p.target) this.touched = true;
-      const goal = p.target || p.pinned ? 1 : 0;
+      p.target =
+        !!cursor &&
+        Math.abs(p.x - cursor.x) < RADIUS * 1.25 &&
+        Math.hypot(p.x - cursor.x, p.y - cursor.y) < RADIUS * p.jitter &&
+        !hidden(Math.min(this.rows - 1, Math.floor(p.y / cell)) * this.cols + Math.min(this.cols - 1, Math.floor(p.x / cell)));
+      if (p.target) {
+        this.touched = true;
+        p.kept = true;
+        p.sea = cur;
+      }
+      const goal = p.kept ? 1 : 0;
       if (p.g !== goal) {
-        if (this.settled(p)) this.stillDirty = true;
         const sp = (goal > p.g ? GROW : SHRINK) * k;
         p.g += Math.sign(goal - p.g) * Math.min(sp, Math.abs(goal - p.g));
         busy = true;
-        if (this.settled(p)) this.stillDirty = true;
       }
-      if (p.target && !p.pinned) p.sea = cur;
-      // Growing trees sway; autumn trees drop leaves. Both keep animating.
-      if (p.g > 0.01 && !this.reduced && (!this.settled(p) || w(p.sea, 2) > 0.05)) busy = true;
+      const bake = p.kept && p.g >= 1 && !p.target;
+      if (bake !== p.baked) {
+        p.baked = bake;
+        for (const id of p.chunks) this.dirty.add(id);
+      }
+      // Grown trees have particles; growing ones sway.
+      if (p.g > 0.01 && !this.reduced && (p.emits || !p.baked)) busy = true;
     }
-    if (busy || this.stillDirty) this.render(cursor ? cur : -1);
-    busy ||= this.stillDirty;
+    busy ||= this.dirty.size > 0;
+    if (busy) this.render(cursor ? cur : -1);
     return busy;
   }
 
-  private render(label = -1) {
-    const { W, H, t } = this;
-    if (this.stillDirty) {
-      this.stillDirty = false;
-      const sc = this.still.getContext('2d')!;
-      sc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      sc.clearRect(0, 0, W, H);
-      sc.drawImage(this.base, 0, 0, W, H);
-      this.grove(sc, this.trees.filter((p) => this.settled(p)), 0, false);
+  /** Redraw a few dirty chunks of the still layer. */
+  private bake() {
+    let n = 0;
+    const c = this.stc;
+    for (const id of this.dirty) {
+      if (n++ >= CHUNKS_PER_FRAME) break;
+      this.dirty.delete(id);
+      const x = (id % this.ccols) * CHUNK, y = Math.floor(id / this.ccols) * CHUNK;
+      const cw = Math.min(CHUNK, this.W - x), ch = Math.min(CHUNK, this.H - y);
+      const d = this.dpr;
+      c.save();
+      c.beginPath();
+      c.rect(x, y, cw, ch);
+      c.clip();
+      c.clearRect(x, y, cw, ch);
+      c.drawImage(this.base, x * d, y * d, cw * d, ch * d, x, y, cw, ch);
+      this.grove(c, this.byChunk[id].filter((p) => p.baked), 0, false);
+      c.restore();
     }
+  }
+
+  private render(label: number) {
+    const { W, H, t } = this;
+    this.bake();
     const c = this.sc;
     c.clearRect(0, 0, W, H);
     c.drawImage(this.still, 0, 0, W, H);
-    this.grove(c, this.trees.filter((p) => p.g > 0.01 && !this.settled(p)), t, !this.reduced);
-    // Autumn: a leaf drifting down from every tree, kept or not.
-    if (!this.reduced)
-      for (const p of this.trees) {
-        const wA = w(p.sea, 2);
-        if (p.g <= 0.01 || wA <= 0.05) continue;
-        const e = ease(clamp01(p.g));
-        const k = ((t * 0.02 + p.fall) % 40) / 40;
-        c.globalAlpha = wA * clamp01(p.g) * (1 - k);
-        c.fillStyle = p.fall > 20 ? '#b8432f' : '#d9722b';
-        c.save();
-        c.translate(p.x + Math.sin(k * 8 + p.phase) * 6, p.y - p.h * 0.7 * e + k * p.h * 0.9);
-        c.rotate(k * 6);
-        c.beginPath();
-        c.ellipse(0, 0, 2.2, 1.1, 0, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
-      }
+    // Live trees: growing, shrinking, under the cursor, or settled but not baked in yet.
+    const live = this.trees.filter((p) => p.g > 0.01 && (!p.baked || p.chunks.some((id) => this.dirty.has(id))));
+    this.grove(c, live, t, !this.reduced);
+    if (!this.reduced) this.particles(c, t);
     c.globalAlpha = 1;
     if (label >= 0) {
       c.globalAlpha = 0.6;
@@ -210,6 +261,77 @@ export class Seasons implements Surface {
       c.fillText(NAMES[Math.min(3, Math.round(label))], 16, 14);
       c.globalAlpha = 1;
     }
+  }
+
+  /** One particle per emitting tree, blended by its season: petals, fireflies, leaves, snow. */
+  private particles(c: Ctx, t: number) {
+    for (const p of this.trees) {
+      if (!p.emits || p.g <= 0.01) continue;
+      const a01 = clamp01(p.g);
+      const e = ease(a01);
+      const s = p.sea;
+      const sz = p.size;
+      // Spring: a petal drifting sideways on the breeze.
+      const wS = w(s, 0);
+      if (wS > 0.05) {
+        const k = ((t * 0.014 + p.fall) % 40) / 40;
+        c.globalAlpha = wS * a01 * Math.min(1, k * 5) * (1 - k);
+        c.fillStyle = p.fall > 20 ? '#fbe3ea' : '#f0bccb';
+        c.save();
+        c.translate(p.x + k * 22 * sz + Math.sin(k * 7 + p.phase) * 5, p.y - p.h * 0.75 * e + k * p.h * 0.85);
+        c.rotate(k * 9 + p.phase);
+        c.beginPath();
+        c.ellipse(0, 0, 1.9, 1.1, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      // Summer: a firefly wandering round the canopy, blinking.
+      const wSu = w(s, 1);
+      if (wSu > 0.05) {
+        const blink = Math.max(0, Math.sin(t * 0.0025 + p.phase * 5)) ** 3;
+        if (blink > 0.02) {
+          const fx = p.x + Math.sin(t * 0.0007 + p.phase) * 12 * sz;
+          const fy = p.y - p.h * 0.8 * e + Math.cos(t * 0.0009 + p.phase * 1.3) * 9 * sz;
+          c.globalAlpha = wSu * a01 * blink * 0.25;
+          c.fillStyle = '#f4e27a';
+          c.beginPath();
+          c.arc(fx, fy, 3.2, 0, Math.PI * 2);
+          c.fill();
+          c.globalAlpha = wSu * a01 * blink;
+          c.fillStyle = '#fff6c2';
+          c.beginPath();
+          c.arc(fx, fy, 1.1, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      // Autumn: a leaf tumbling down.
+      const wA = w(s, 2);
+      if (wA > 0.05) {
+        const k = ((t * 0.02 + p.fall) % 40) / 40;
+        c.globalAlpha = wA * a01 * (1 - k);
+        c.fillStyle = p.fall > 20 ? '#b8432f' : '#d9722b';
+        c.save();
+        c.translate(p.x + Math.sin(k * 8 + p.phase) * 6, p.y - p.h * 0.7 * e + k * p.h * 0.9);
+        c.rotate(k * 6);
+        c.beginPath();
+        c.ellipse(0, 0, 2.2, 1.1, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      // Winter: snow falling past the bare branches.
+      const wW = w(s, 3);
+      if (wW > 0.05) {
+        for (let j = 0; j < 2; j++) {
+          const k = ((t * 0.011 + p.fall + j * 20) % 40) / 40;
+          c.globalAlpha = wW * a01 * Math.min(1, k * 4) * (1 - k) * 0.95;
+          c.fillStyle = SNOW;
+          c.beginPath();
+          c.arc(p.x + (j ? 9 : -7) * sz + Math.sin(k * 5 + p.phase + j) * 4, p.y - p.h * 1.25 + k * (p.h * 1.3), j ? 1 : 1.4, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+    c.globalAlpha = 1;
   }
 
   /** Snow on the ground under winter trees, then the trees back to front. */
@@ -233,7 +355,7 @@ export class Seasons implements Surface {
     const s = p.sea;
     const e = ease(clamp01(p.g));
     const a01 = clamp01(p.g);
-    const sway = swaying ? Math.sin(t * 0.0012 + p.phase) * 0.04 : 0;
+    const sway = swaying && !p.baked ? Math.sin(t * 0.0012 + p.phase) * 0.04 : 0;
     c.globalAlpha = a01;
     c.strokeStyle = BARK;
     c.lineWidth = 1.5 * p.size;
@@ -302,21 +424,19 @@ export class Seasons implements Surface {
     ctx.drawImage(this.scene, col * c * d, row * c * d, c * d, c * d, cx - wd / 2, cy - c / 2, wd, c);
   }
 
-  /** Keep the trees near a point in the season they're in now. */
+  /** A tap (phones): grow the trees near it, in the season of where it lands. Clicks add nothing on desktop. */
   pin(x: number, y: number) {
     this.touched = true;
-    const s = this.sea >= 0 ? this.sea : this.seasonAt(x);
+    const s = this.seasonAt(x);
     for (const p of this.trees)
-      if (Math.hypot(p.x - x, p.y - y) < PIN_RADIUS * p.jitter) {
-        if (!p.pinned && p.g < 0.05) p.sea = s;
-        p.pinned = true;
+      if (!p.kept && Math.hypot(p.x - x, p.y - y) < TAP_RADIUS * p.jitter) {
+        p.sea = s;
+        p.kept = true;
       }
-    this.stillDirty = true;
   }
 
   clear() {
-    for (const p of this.trees) p.pinned = false;
-    this.stillDirty = true;
+    for (const p of this.trees) p.kept = false;
   }
 
   /** Grow the whole grove in a diagonal wave, each tree in the season of where it stands. */
@@ -324,8 +444,7 @@ export class Seasons implements Surface {
     for (const p of this.trees)
       setTimeout(() => {
         p.sea = this.seasonAt(p.x);
-        p.pinned = true;
-        this.stillDirty = true;
+        p.kept = true;
       }, ((p.x + p.y) / this.cell) * stagger);
   }
 }
