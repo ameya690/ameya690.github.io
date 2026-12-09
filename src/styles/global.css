@@ -112,7 +112,7 @@ a:hover {
     position: fixed;
     left: calc(var(--cave-x) + var(--cell));
     top: calc(var(--top) + var(--inner-h) - 3 * var(--cell));
-    width: calc(9 * var(--cell) - 1px);
+    width: calc(11 * var(--cell) - 1px);
     height: calc(2 * var(--cell) - 1px);
   }
 

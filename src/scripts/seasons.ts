@@ -265,8 +265,8 @@ export class Seasons implements Surface {
     if (!this.reduced) this.particles(c, t);
     c.globalAlpha = 1;
     if (label >= 0) {
-      c.globalAlpha = 0.6;
-      c.fillStyle = '#d9d6c7';
+      c.globalAlpha = 0.9;
+      c.fillStyle = '#f2b673'; // --accent-hot, like the sound toggle when it's on
       c.font = 'italic 15px Newsreader, Georgia, serif';
       c.textAlign = 'left';
       c.textBaseline = 'top';

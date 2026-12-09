@@ -5,7 +5,7 @@ export const site = {
   bio: 'Software (AI) engineer. I build machine learning systems and take them from notebook to production.',
   description:
     'Ameya Panchpor is a software (AI) engineer who builds machine learning systems. Work, projects and writing.',
-  welcome: ['Welcome to my cave, fellow traveller.', 'Know more about me'],
+  welcome: ['Hello, traveller. Welcome to my corner of the internet.', 'Know more about me'],
   /**
    * What fills the hero area:
    * - 'seasons': a dense grove whose trees grow under the cursor, in the season of where it is
