@@ -17,7 +17,6 @@ export const site = {
    */
   hero: 'seasons' as 'seasons' | 'landscape' | 'thread' | 'tiles' | 'cave',
   email: 'ameya.panchpor@gmail.com',
-  resume: '/resume.pdf',
   links: [
     { label: 'GitHub', url: 'https://github.com/ameya690' },
     { label: 'LinkedIn', url: 'https://www.linkedin.com/in/ameya-panchpor/' },

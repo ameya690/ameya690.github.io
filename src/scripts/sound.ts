@@ -63,6 +63,9 @@ class Soundscape implements SeasonsListener {
   private beds: (GainNode | null)[] = [];
   private noise: AudioBuffer | null = null;
   private on = false;
+  /** On by default, but browsers only allow audio after a click or key press: until then it's waiting. */
+  private pending = false;
+  private stopWaiting = () => {};
   private cursorSeason: number | null = null;
   private mix = [0, 0, 0, 0];
   private weights = [0, 0, 0, 0];
@@ -73,21 +76,36 @@ class Soundscape implements SeasonsListener {
     button.hidden = false;
     button.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (this.pending) {
+        // Still waiting for a gesture and already showing "on": this click means "off".
+        this.stopWaiting();
+        try {
+          localStorage.setItem(KEY, 'off');
+        } catch {}
+        this.label();
+        return;
+      }
       this.set(!this.on);
     });
     // Toggling twice quickly mustn't count as a double-click on the grove (which clears it).
     button.addEventListener('dblclick', (e) => e.stopPropagation());
-    // Turned on last visit: start again at the first click or key press (a gesture is required).
-    let saved = false;
+    // On unless it was turned off on an earlier visit. Browsers need a gesture before any audio, so it
+    // starts at the first click or key press anywhere on the page.
+    let wanted = true;
     try {
-      saved = localStorage.getItem(KEY) === 'on';
+      wanted = localStorage.getItem(KEY) !== 'off';
     } catch {}
-    if (saved) {
+    if (wanted) {
       const start = (e: Event) => {
         if (e.target === button) return;
+        this.stopWaiting();
+        if (!this.on) this.set(true);
+      };
+      this.pending = true;
+      this.stopWaiting = () => {
+        this.pending = false;
         removeEventListener('pointerdown', start, true);
         removeEventListener('keydown', start, true);
-        if (!this.on) this.set(true);
       };
       addEventListener('pointerdown', start, true);
       addEventListener('keydown', start, true);
@@ -96,11 +114,13 @@ class Soundscape implements SeasonsListener {
   }
 
   private label() {
-    this.button.setAttribute('aria-pressed', String(this.on));
-    this.button.textContent = this.on ? '♪ Sound on' : '♪ Sound off';
+    const on = this.on || this.pending;
+    this.button.setAttribute('aria-pressed', String(on));
+    this.button.textContent = on ? '♪ Sound on' : '♪ Sound off';
   }
 
   private set(on: boolean) {
+    this.stopWaiting();
     this.on = on;
     try {
       localStorage.setItem(KEY, on ? 'on' : 'off');
