@@ -6,22 +6,25 @@ location: New Delhi
 start: Jan 2023
 end: Jun 2023
 order: 1
-tags: [Computer Vision, AWS SageMaker, ONNX Runtime, TorchScript, Edge deployment]
+tags: [Python, PyTorch, Flask, AWS SageMaker, ONNX Runtime, TorchScript, AWS / GCP]
 ---
 
 ## The problem
 
-Aftershoot helps photographers cull and edit thousands of shots from a single shoot. Culling means sorting the keepers from the blurry, blinking, badly framed ones, and it has to be fast enough to run on a photographer's own machine.
+A single photoshoot can leave a photographer with thousands of nearly identical images. Aftershoot automatically finds the sharp, well-composed shots and filters out blurry images, closed eyes and bad poses.
+
+The challenge was not just building accurate vision models. They had to run fast enough for photographers to use them as part of an everyday desktop workflow.
 
 ## What I built
 
-- An end-to-end computer vision pipeline that scores image quality: face detection, blur filtering and keypoint estimation, trained and served on AWS SageMaker.
-- Optimized models exported with TorchScript and ONNX Runtime, deployed on AWS EC2 and GCP Compute Engine for low-latency culling.
-- With the infrastructure team, a path for shipping models to edge devices, backed by S3 for storage, without giving up real-time performance.
-- Quantization and architecture changes to the pose estimation model.
+- Built computer vision pipelines for face detection, blur filtering, body segmentation and pose estimation to score and rank image quality.
+- Exposed ML inference through production APIs, keeping model execution separate from the rest of the application so models could be updated independently.
+- Optimized and exported models with TorchScript and ONNX Runtime for lower-latency inference across AWS, GCP and edge environments.
+- Worked with the infrastructure team on the model delivery path for edge devices, including model storage and distribution through S3.
+- Improved pose-estimation models through architecture changes and quantization while reducing the compute required for inference.
 
 ## Results
 
-- **25%** faster pipeline throughput.
-- **30%** less manual culling effort for photographers.
-- **5%** better pose estimation accuracy.
+- **25%** faster image-processing throughput.
+- **30%** less manual culling work for photographers.
+- Improved pose-estimation accuracy while making models cheaper to run.

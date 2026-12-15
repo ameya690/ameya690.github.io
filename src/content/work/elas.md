@@ -1,21 +1,26 @@
 ---
 company: ELAS
-role: Software Engineer (AI)
+role: Software Engineer
 url: https://elasapp.com/
 location: San Francisco, CA
-start: Aug 2026
+start: Feb 2026
 end: Present
 order: 0
-tags: [LLM agents, MCP, Vision extraction, Anomaly detection, Langfuse, TypeScript]
+tags: [Go, TypeScript / React, PostgreSQL, LLM agents, MCP, RAG / Knowledge Graphs, Langfuse]
 ---
 
 ## The problem
 
-ELAS is an agentic operations platform for the construction industry: sales and CRM, operations, accounts payable, HR and payroll in one place. Its AI assistant, Artie, answers questions and takes actions across all of it, so it has to read messy real-world documents, stay inside each person's permissions, and be checkable when it gets something wrong.
+ELAS is an agentic operations platform for construction companies, bringing sales, finance, operations, HR and analytics into one system. Its AI assistant, Artie, sits across all of it: answering questions, working with uploaded documents, generating analytics and taking actions against live business data.
+
+Building that reliably means more than calling an LLM. The system has to connect models to real product workflows, respect tenant and user permissions, stream results quickly, and make every agent action observable and debuggable.
 
 ## What I built
 
-- **Invoice and voucher reading.** A vision pipeline that turns uploaded invoice and voucher packets into line items: quantity, unit, unit price, SKU, tax, discounts and deposits, plus each voucher's GL coding. Multi-file uploads, concurrent extraction, and render settings tuned so the money columns survive.
-- **Proactive anomaly detection.** A system that watches the business for things worth a look without being asked: a person far off their team's pattern, a vendor that stopped invoicing, a timesheet that was never filed. It started as plain rules and moved to a versioned planner model, with an Anomaly Monitoring screen, a sensitivity dial and a read API for the data pipeline.
-- **Tools for the agent.** MCP tools and APIs that let Artie read invoice lines and spend by location, and enter timesheets in bulk under the same rules as the weekly grid (closed weeks, daily caps, the company's clock), each scoped to what the caller can see.
-- **Observability.** Langfuse tracing for every agent turn, and measurements of prompt-cache hits and time to first word.
+- **Agent infrastructure.** Built parts of the multi-tenant orchestration layer behind Artie, separating routing, retrieval, scoring, execution and persistence so new agents and workflows could be added without rebuilding the system around them.
+- **AI-generated analytics.** Built a natural-language-to-dashboard workflow using Go, PostgreSQL, React and Apache Superset. Users can turn prompts and uploaded files into validated chart specifications and embedded dashboards.
+- **Document intelligence.** Built pipelines for turning messy invoices and voucher packets into structured business data, including quantities, prices, SKUs, taxes, discounts, deposits and GL coding. Added multi-file processing and concurrent extraction for larger uploads.
+- **Agent tools and integrations.** Built MCP tools and backend APIs that let Artie work with operational systems such as invoices, spend and timesheets while preserving authentication, authorization and the permissions of the user making the request.
+- **Retrieval and recommendations.** Worked on a hybrid retrieval layer combining vector search, knowledge graphs and tenant-specific configuration to ground agent responses in company and industry context.
+- **Proactive monitoring.** Built anomaly detection workflows that surface unusual business activity—such as missing timesheets, unexpected vendor behavior or deviations from team patterns—before someone has to ask.
+- **Production reliability.** Added Langfuse tracing, prompt and cache instrumentation, streaming/session handling and end-to-end evaluation to understand latency, failures and agent behavior in production.
