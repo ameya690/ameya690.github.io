@@ -1,6 +1,6 @@
 ---
 company: IIT BHU
-role: Software / ML Research Intern
+role: Software / ML Researcher
 url: https://iitbhu.ac.in/
 location: Varanasi
 start: Mar 2020
