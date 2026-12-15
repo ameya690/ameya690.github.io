@@ -76,45 +76,41 @@ class Soundscape implements SeasonsListener {
     button.hidden = false;
     button.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (this.pending) {
-        // Still waiting for a gesture and already showing "on": this click means "off".
-        this.stopWaiting();
-        try {
-          localStorage.setItem(KEY, 'off');
-        } catch {}
-        this.label();
-        return;
-      }
       this.set(!this.on);
     });
     // Toggling twice quickly mustn't count as a double-click on the grove (which clears it).
     button.addEventListener('dblclick', (e) => e.stopPropagation());
-    // On unless it was turned off on an earlier visit. Browsers need a gesture before any audio, so it
-    // starts at the first click or key press anywhere on the page.
+    // On unless it was turned off on an earlier visit. The audio graph is built straight away; if the
+    // browser allows autoplay it plays now, otherwise the context stays suspended and every gesture
+    // anywhere on the page tries to resume it until one is accepted.
     let wanted = true;
     try {
       wanted = localStorage.getItem(KEY) !== 'off';
     } catch {}
     if (wanted) {
-      const start = (e: Event) => {
-        if (e.target === button) return;
-        this.stopWaiting();
-        if (!this.on) this.set(true);
-      };
-      this.pending = true;
-      this.stopWaiting = () => {
-        this.pending = false;
-        removeEventListener('pointerdown', start, true);
-        removeEventListener('keydown', start, true);
-      };
-      addEventListener('pointerdown', start, true);
-      addEventListener('keydown', start, true);
+      this.set(true);
+      const ctx = this.ctx!;
+      if (ctx.state !== 'running') {
+        const events = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'] as const;
+        const kick = (e: Event) => {
+          if (e.target === button || !this.on) return;
+          ctx.resume().then(() => {
+            if (ctx.state === 'running') this.stopWaiting();
+          });
+        };
+        this.pending = true;
+        this.stopWaiting = () => {
+          this.pending = false;
+          for (const ev of events) removeEventListener(ev, kick, true);
+        };
+        for (const ev of events) addEventListener(ev, kick, { capture: true, passive: true });
+      }
     }
     this.label();
   }
 
   private label() {
-    const on = this.on || this.pending;
+    const on = this.on;
     this.button.setAttribute('aria-pressed', String(on));
     this.button.textContent = on ? '♪ Sound on' : '♪ Sound off';
   }
@@ -381,7 +377,7 @@ class Soundscape implements SeasonsListener {
     this.mix = mix;
   }
   grown(height: number, _x: number, s: number) {
-    if (!this.on || !this.ctx || this.reduced) return;
+    if (!this.on || !this.ctx || this.ctx.state !== "running" || this.reduced) return;
     const now = this.ctx.currentTime;
     if (now - this.lastNote < 0.09) return; // a sweep is an arpeggio, not a cluster
     this.lastNote = now;

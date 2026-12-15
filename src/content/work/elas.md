@@ -1,5 +1,5 @@
 ---
-company: ELAS
+company: elas
 role: Software Engineer
 url: https://elasapp.com/
 location: San Francisco, CA
@@ -11,7 +11,7 @@ tags: [Go, TypeScript / React, PostgreSQL, LLM agents, MCP, RAG / Knowledge Grap
 
 ## The problem
 
-ELAS is an agentic operations platform for construction companies, bringing sales, finance, operations, HR and analytics into one system. Its AI assistant, Artie, sits across all of it: answering questions, working with uploaded documents, generating analytics and taking actions against live business data.
+elas is an agentic operations platform for construction companies, bringing sales, finance, operations, HR and analytics into one system. Its AI assistant, Artie, sits across all of it: answering questions, working with uploaded documents, generating analytics and taking actions against live business data.
 
 Building that reliably means more than calling an LLM. The system has to connect models to real product workflows, respect tenant and user permissions, stream results quickly, and make every agent action observable and debuggable.
 
