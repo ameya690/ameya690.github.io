@@ -109,6 +109,7 @@ class Soundscape implements SeasonsListener {
         this.pending = true;
         this.stopWaiting = () => {
           this.pending = false;
+          this.label();
           for (const ev of events) removeEventListener(ev, kick, true);
         };
         for (const ev of events) addEventListener(ev, kick, { capture: true, passive: true });
@@ -118,7 +119,7 @@ class Soundscape implements SeasonsListener {
   }
 
   private label() {
-    const on = this.on;
+    const on = this.on && !this.pending; // "on" only once the browser actually lets it play
     this.button.setAttribute('aria-pressed', String(on));
     this.button.textContent = on ? '♪ Sound on' : '♪ Sound off';
   }
