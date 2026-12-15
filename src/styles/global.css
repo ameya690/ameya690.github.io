@@ -297,9 +297,6 @@ html:not([data-hero='cave']) #cave {
   color: var(--accent);
   font-size: 14px;
 }
-#welcome:hover .l2 {
-  color: var(--accent-hot);
-}
 html:not([data-level='0']) #welcome {
   opacity: 0;
   pointer-events: none;

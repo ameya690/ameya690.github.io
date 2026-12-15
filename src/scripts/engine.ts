@@ -347,7 +347,7 @@ document.addEventListener('pointerover', (e) => {
   if (!a) return;
   const path = internalPath(a);
   if (path) load(path);
-  if (!heroTiles && current.level === 0 && a.matches('#column nav a, #welcome')) field?.setPeek(true);
+  if (!heroTiles && current.level === 0 && a.matches('#column nav a')) field?.setPeek(true);
 });
 document.addEventListener('pointerout', (e) => {
   const a = (e.target as Element).closest?.('a');

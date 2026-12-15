@@ -15,7 +15,7 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 - **Column** (8 cells): name, one-line bio, section links, and GitHub / LinkedIn / X / Email pinned to the bottom.
 - **Cave**: the rest of the frame. A real `<video>` plays underneath a transparent canvas (`src/scripts/field.ts`) that
   draws faint grid lines (stronger near the cursor), panel cells, and cells mid-flip.
-- **Welcome plaque**: "Hello, traveller. Welcome to my corner of the internet. Brush your hand across the flowers and stay a while." at the bottom-left of the cave; opens About.
+- **Welcome plaque**: "Hello, traveller. Welcome to my corner of the internet. Brush your hand across the flowers and stay a while." at the bottom-left of the cave; plain text, not a link.
   It fades out while a panel is open.
 
 ## Hero: tiles or cave
