@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content';
 
 export const site = {
   name: 'Ameya Panchpor',
-  bio: 'Software (AI) engineer. I build machine learning systems and take them from notebook to production.',
+  bio: 'Software (AI) engineer based in SF. Full stack, with AI in the middle: I build cool and interesting AI systems, from notebook to production.',
   description:
     'Ameya Panchpor is a software (AI) engineer who builds machine learning systems. Work, projects and writing.',
   welcome: ['Hello, traveller. Welcome to my corner of the internet.', 'Know more about me'],

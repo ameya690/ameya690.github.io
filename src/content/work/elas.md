@@ -2,7 +2,7 @@
 company: ELAS
 role: Software Engineer (AI)
 url: https://elasapp.com/
-location: San Jose, CA
+location: San Francisco, CA
 start: Aug 2026
 end: Present
 order: 0
@@ -11,7 +11,7 @@ tags: [LLM agents, MCP, Vision extraction, Anomaly detection, Langfuse, TypeScri
 
 ## The problem
 
-ELAS is an ERP for multi-location businesses such as restaurant groups: sales and CRM, operations, accounts payable, HR and payroll in one place. Its AI assistant, Artie, answers questions and takes actions across all of it, so it has to read messy real-world documents, stay inside each person's permissions, and be checkable when it gets something wrong.
+ELAS is an agentic operations platform for the construction industry: sales and CRM, operations, accounts payable, HR and payroll in one place. Its AI assistant, Artie, answers questions and takes actions across all of it, so it has to read messy real-world documents, stay inside each person's permissions, and be checkable when it gets something wrong.
 
 ## What I built
 
