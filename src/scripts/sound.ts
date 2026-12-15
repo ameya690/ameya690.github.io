@@ -76,6 +76,14 @@ class Soundscape implements SeasonsListener {
     button.hidden = false;
     button.addEventListener('click', (e) => {
       e.stopPropagation();
+      // Showing "on" but the browser is still holding the audio: this click is the gesture that starts it.
+      if (this.pending && this.ctx) {
+        const ctx = this.ctx;
+        ctx.resume().then(() => {
+          if (ctx.state === 'running') this.stopWaiting();
+        });
+        return;
+      }
       this.set(!this.on);
     });
     // Toggling twice quickly mustn't count as a double-click on the grove (which clears it).

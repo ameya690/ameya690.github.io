@@ -9,8 +9,6 @@ Currently full stack at [elas](https://elasapp.com/), building an agentic operat
 
 Outside of work I am a history nerd, film buff, and big time foodie. I wander into philosophy, watch too much anime. I am always hacking around, and have won five hackathons around the Bay Area so far.
 
-Brush your hand across the flowers and stay a while.
-
 ## Education
 
 - **M.S. Artificial Intelligence**, San Jose State University, 2023–2025
