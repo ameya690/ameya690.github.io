@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  // TODO: replace with the real domain once hosting is decided (used for sitemap + OG URLs).
-  site: 'https://example.com',
+  // Used for the sitemap and OG URLs.
+  site: 'https://ameya690.github.io',
   integrations: [sitemap()],
 });

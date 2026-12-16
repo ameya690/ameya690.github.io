@@ -6,7 +6,7 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
 ## Stack
 
 - Astro, static output. Markdown for prose, YAML for lists. No framework on the client: two small scripts.
-- Hosting: not decided yet. Set `site` in `astro.config.mjs` once a domain exists (sitemap, canonical and Open Graph URLs use it).
+- Hosting: GitHub Pages at https://ameya690.github.io, built by `.github/workflows/pages.yml` on every push to `main` of `ameya690/ameya690.github.io`. The 2022 Jekyll site that used to live there is kept on its `jekyll-2022` branch.
 
 ## Layout (desktop, ≥ 900px)
 
