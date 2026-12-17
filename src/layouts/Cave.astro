@@ -92,7 +92,6 @@ const rev = (s: string) => [...s].reverse().join('');
     <canvas id="field" aria-hidden="true"></canvas>
     <canvas id="bed" aria-hidden="true"></canvas>
     <p id="hint" aria-hidden="true"></p>
-    <button id="sound" type="button" aria-pressed="false" hidden>♪ Sound off</button>
 
     <aside id="column">
       <header>
@@ -111,6 +110,9 @@ const rev = (s: string) => [...s].reverse().join('');
         </ul>
       </nav>
       <ul class="elsewhere">
+        <li class="sound-item">
+          <button id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Sound off" hidden>♪</button>
+        </li>
         {site.links.map((l) => (
           <li><a href={l.url} rel="me">{l.label} ↗</a></li>
         ))}

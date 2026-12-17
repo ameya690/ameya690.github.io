@@ -240,43 +240,30 @@ html:not([data-hero='cave']) #cave {
   }
 }
 
-/* Sound toggle (Seasons hero only; src/scripts/sound.ts unhides it). */
+/* Sound toggle: a single note above the links in the column (src/scripts/sound.ts unhides it). */
 #sound {
-  position: fixed;
-  z-index: 2;
-  padding: 3px 11px;
-  border: 1px solid var(--faint);
-  border-radius: 999px;
-  background: rgba(15, 13, 11, 0.72);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
-  font: 400 13px/1.5 var(--sans);
+  font: 400 20px/1.2 var(--sans);
+  opacity: 0.55;
   cursor: pointer;
-  transition: color 0.25s, border-color 0.25s, opacity 0.35s;
+  transition: color 0.25s, opacity 0.25s;
 }
-#sound[hidden] {
+#sound[hidden],
+.sound-item:has(> #sound[hidden]) {
   display: none;
 }
-#sound:hover,
+#sound:hover {
+  opacity: 1;
+}
 #sound[aria-pressed='true'] {
   color: var(--accent-hot);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 1;
 }
-@media (min-width: 900px) {
-  #sound {
-    top: calc(var(--top) + 10px);
-    right: calc(100vw - var(--cave-right) + 12px);
-  }
-  html:not([data-level='0']) #sound {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-@media (max-width: 899px) {
-  #sound {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-  }
+.sound-item {
+  margin-bottom: 6px;
 }
 
 /* ---------- Welcome plaque ---------- */

@@ -121,7 +121,7 @@ class Soundscape implements SeasonsListener {
   private label() {
     const on = this.on && !this.pending; // "on" only once the browser actually lets it play
     this.button.setAttribute('aria-pressed', String(on));
-    this.button.textContent = on ? '♪ Sound on' : '♪ Sound off';
+    this.button.title = on ? 'Sound on' : 'Sound off';
   }
 
   private set(on: boolean) {

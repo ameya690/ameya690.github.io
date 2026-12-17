@@ -31,7 +31,8 @@ illustration on a 40px grid to its right, and panels that form out of flipping g
   on an 80px-chunked still layer; a chunk is redrawn whole (back to front) the frame a tree in it changes.
   Phones use a sparser grove (21px grid, 70%, smaller trees) and grow it in a wave, spring left to winter right.
   **Sound** (`src/scripts/sound.ts`, all synthesised with Web Audio, no files): on by default (browsers need a click or key
-  press first, so it starts at the first one); the toggle turns it off, and that choice is remembered. A bed per
+  press first, so it starts at the first one, and the toggle reads off until then); the toggle, a single ♪ in the column above
+  the links (orange when on), turns it off, and that choice is remembered. A bed per
   season crossfades with the cursor (spring music box and breeze, summer drone and crickets, autumn pad, winter wind and
   glass bells; the grove's mix when the cursor is elsewhere); each tree that finishes growing plays a note from its
   season's scale, pitched by height (off with reduced motion); fireflies ping and snow chimes in proportion to the
